@@ -41,7 +41,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Home
@@ -114,7 +115,7 @@ fun NeonBackground(
     } else backgroundStyle
 
     val (glowA, glowB) = when (resolvedStyle) {
-        "crystals" -> Color(0xFF18D8FF) to Color(0xFF4F46E5)
+        "crystals", "ice" -> Color(0xFF18E8FF) to Color(0xFF28F0B4)
         "circuit" -> Color(0xFF22D3EE) to Color(0xFF2EE6A6)
         "portal" -> Color(0xFF38BDF8) to Color(0xFFA855F7)
         "wave" -> Color(0xFF6366F1) to Color(0xFFEC4899)
@@ -854,76 +855,102 @@ fun NeonBottomBar(
 ) {
     val p = LocalFanTempPalette.current
     val reduceMotion = LocalReduceMotion.current
-    val infinite = rememberInfiniteTransition(label = "nav_fan_rot")
+    val infinite = rememberInfiniteTransition(label = "navFan")
     val centerRot by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 12000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "center_fan_angle"
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+        label = "navFanRot"
     )
+
+    val tempSelected = currentRoute == "temperature"
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-        contentAlignment = Alignment.BottomCenter
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .height(74.dp)
     ) {
+        // Mockup dark frosted glass bar with bright cyan->violet->magenta top rim glow
         Row(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(64.dp)
-                .drawBehind {
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(p.borderCyan.copy(alpha = 0.16f), p.borderPurple.copy(alpha = 0.18f), p.borderPink.copy(alpha = 0.16f))
-                        ),
-                        topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
-                        size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
-                        cornerRadius = CornerRadius(26.dp.toPx(), 26.dp.toPx())
+                .height(60.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xEE10193C), Color(0xFA070B1E))
                     )
-                }
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xF509102A))
-                .border(
-                    1.2.dp,
-                    Brush.horizontalGradient(listOf(p.borderCyan.copy(alpha = 0.78f), p.borderPurple.copy(alpha = 0.75f), p.borderPink.copy(alpha = 0.75f))),
-                    RoundedCornerShape(24.dp)
                 )
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .border(
+                    width = 1.25.dp,
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            p.neonCyan.copy(alpha = 0.85f),
+                            p.neonPurple.copy(alpha = 0.80f),
+                            p.neonPink.copy(alpha = 0.85f)
+                        )
+                    ),
+                    shape = RoundedCornerShape(22.dp)
+                )
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
         ) {
-            NavTabItem("Home", Icons.Rounded.Home, currentRoute == "home") { onNavigate("home") }
-            NavTabItem("Tools", Icons.Rounded.Build, currentRoute == "tools") { onNavigate("tools") }
-            Spacer(Modifier.width(66.dp))
-            NavTabItem("Battery", Icons.Rounded.BatteryChargingFull, currentRoute == "battery") { onNavigate("battery") }
-            NavTabItem("Settings", Icons.Rounded.Settings, currentRoute == "settings") { onNavigate("settings") }
+            MockupNavItem(
+                label = "Home",
+                icon = Icons.Rounded.Home,
+                selected = currentRoute == "home",
+                onClick = { onNavigate("home") },
+                modifier = Modifier.weight(1f)
+            )
+            MockupNavItem(
+                label = "Tools",
+                icon = Icons.Rounded.Build,
+                selected = currentRoute == "tools" || currentRoute in setOf("battery", "cpu_ram", "storage", "apps", "security", "gaming_heat"),
+                onClick = { onNavigate("tools") },
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(68.dp))
+            MockupNavItem(
+                label = "Reports",
+                icon = Icons.Rounded.BarChart,
+                selected = currentRoute == "reports",
+                onClick = { onNavigate("reports") },
+                modifier = Modifier.weight(1f)
+            )
+            MockupNavItem(
+                label = "More",
+                icon = Icons.Rounded.MoreHoriz,
+                selected = currentRoute == "settings",
+                onClick = { onNavigate("settings") },
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        val tempSelected = currentRoute == "temperature"
+        // Raised glowing center 3D Blender Fan button (exact mockup centerpiece)
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-14).dp)
+                .offset(y = (-8).dp)
                 .size(64.dp)
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                (if (tempSelected) p.neonCyan else p.neonPurple).copy(alpha = 0.44f),
+                                (if (tempSelected) p.neonCyan else Color(0xFF3A8BFF)).copy(alpha = 0.52f),
+                                p.neonPink.copy(alpha = 0.18f),
                                 Color.Transparent
                             ),
                             center = center,
-                            radius = size.minDimension * 0.75f
+                            radius = size.minDimension * 0.78f
                         )
                     )
                 }
                 .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color(0xFF152254), Color(0xFF070D24))))
+                .background(Brush.radialGradient(listOf(Color(0xFF15255B), Color(0xFF070D24))))
                 .clickable { onNavigate("temperature") },
             contentAlignment = Alignment.Center
         ) {
@@ -935,62 +962,67 @@ fun NeonBottomBar(
             ) {
                 drawCircle(
                     brush = Brush.sweepGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink, p.neonCyan)),
-                    style = Stroke(width = if (tempSelected) 2.6.dp.toPx() else 2.0.dp.toPx())
+                    style = Stroke(width = if (tempSelected) 2.8.dp.toPx() else 2.2.dp.toPx())
                 )
             }
             Image(
-                painter = painterResource(id = R.drawable.nav_fan_badge),
+                painter = painterResource(id = R.drawable.fan3d_00),
                 contentDescription = "Temperature Monitor",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(7.dp)
+                    .padding(6.dp)
             )
         }
     }
 }
 
 @Composable
-private fun NavTabItem(
+private fun MockupNavItem(
     label: String,
     icon: ImageVector,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val p = LocalFanTempPalette.current
     val tint by animateColorAsState(
-        targetValue = if (selected) p.neonCyan else p.textSecondary,
+        targetValue = if (selected) Color.White else Color(0xFF8FA6D4),
         animationSpec = tween(220),
-        label = "nav_tint"
+        label = "navTint"
     )
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) 22.dp else 0.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "nav_ind_w"
-    )
-
-    Column(
-        modifier = Modifier
+    Box(
+        modifier = modifier
+            .height(50.dp)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .then(
+                if (selected) Modifier.background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0x661C8DFF), Color(0x181C8DFF), Color.Transparent)
+                    )
+                ) else Modifier
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            color = tint,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-        )
-        Spacer(Modifier.height(2.dp))
-        Box(
-            modifier = Modifier
-                .width(indicatorWidth)
-                .height(2.5.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Brush.horizontalGradient(listOf(p.neonCyan, p.neonPink)))
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) p.neonCyan else tint,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = label,
+                color = tint,
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1
+            )
+        }
     }
 }

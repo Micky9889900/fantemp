@@ -42,6 +42,7 @@ import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
 import com.frostcore.fantemp.ui.screens.CoolerScreen
 import com.frostcore.fantemp.ui.screens.GameBoosterScreen
 import com.frostcore.fantemp.ui.screens.HomeScreen
+import com.frostcore.fantemp.ui.screens.JourneyScreen
 import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
@@ -84,7 +85,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security")
-private val MAIN_BANNER_ROUTES = setOf("home", "tools", "temperature", "battery", "settings")
+private val MAIN_BANNER_ROUTES = setOf("home", "tools", "temperature", "battery", "reports", "settings")
 
 @Composable
 fun FanTempRoot(viewModel: FanTempViewModel) {
@@ -92,6 +93,7 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val samples24h by viewModel.samples24h.collectAsState()
+    val samples7d by viewModel.samples7d.collectAsState()
     val backEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backEntry?.destination?.route ?: "home"
     val activity = LocalContext.current as? Activity
@@ -177,9 +179,25 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         samples = samples24h,
                         onCheckTemperature = { viewModel.runCheckTemperature() },
                         onOpenRoute = { route ->
+                            viewModel.recordToolVisited(route)
                             navController.navigate(route) { launchSingleTop = true }
                         },
-                        onScrollOffsetChange = { scrollOffsetPx = it }
+                        onSevenTapFan = { viewModel.triggerFanEasterEgg() },
+                        onDismissCelebration = { viewModel.dismissCelebration() },
+                        onScrollChanged = { scrollOffsetPx = it }
+                    )
+                }
+                composable("reports") {
+                    JourneyScreen(
+                        uiState = uiState,
+                        settings = settings,
+                        samples7d = samples7d,
+                        onOpenRoute = { route ->
+                            viewModel.recordToolVisited(route)
+                            navController.navigate(route) { launchSingleTop = true }
+                        },
+                        onApplyTheme = { themeId -> viewModel.setBackgroundStyle(themeId) },
+                        onScrollChanged = { scrollOffsetPx = it }
                     )
                 }
                 composable("tools") {
@@ -261,6 +279,7 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onSetThemeMode = { viewModel.setThemeMode(it) },
                         onSetBackgroundStyle = { viewModel.setBackgroundStyle(it) },
                         onSetReduceMotion = { viewModel.setReduceMotion(it) },
+                        onSetDailyReminder = { enabled, hour -> viewModel.setDailyReminder(enabled, hour) },
                         onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }

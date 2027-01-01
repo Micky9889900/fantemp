@@ -31,6 +31,7 @@ import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
 import com.frostcore.fantemp.ui.screens.CoolerScreen
 import com.frostcore.fantemp.ui.screens.GameBoosterScreen
 import com.frostcore.fantemp.ui.screens.HomeScreen
+import com.frostcore.fantemp.ui.screens.JourneyScreen
 import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
@@ -130,7 +131,7 @@ class ScreenShotsTest {
         themeMode = "neon_dark",
         backgroundStyle = "auto",
         reduceMotion = false,
-        streakCount = 5
+        streakCount = 5, xp = 145, completedActions = setOf("first_check", "visited_battery", "alert_set"), unlockedBadges = setOf("first_check", "streak_3"), yesterdayHealthScore = 92
     )
 
     private val sampleHistory = listOf(31.2f, 33.5f, 35.8f, 39.4f, 41.2f, 37.6f, 34.8f, 32.4f).mapIndexed { i, t ->
@@ -179,6 +180,12 @@ class ScreenShotsTest {
         HomeScreen(sampleState, sampleSettings, sampleHistory, {}, {})
     }
 
+    @Test
+    @Config(qualifiers = "w820dp-h760dp-xhdpi")
+    fun shot01b_home_tablet() = capture("01_home_tablet.png", "home") {
+        HomeScreen(sampleState, sampleSettings, sampleHistory, {}, {})
+    }
+
     @Test fun shot02_cooler() = capture("02_temperature.png", "temperature") {
         CoolerScreen(sampleState, sampleSettings, sampleHistory, {}, {}, {}, {}, {})
     }
@@ -209,5 +216,9 @@ class ScreenShotsTest {
 
     @Test fun shot09_gaming_heat() = capture("09_gaming_heat.png", "gaming_heat") {
         GameBoosterScreen(sampleState, sampleSettings, {}, {}, {}, {})
+    }
+
+    @Test fun shot10_journey_maze() = capture("10_journey_maze.png", "reports") {
+        JourneyScreen(sampleState, sampleSettings, sampleHistory, {}, {})
     }
 }

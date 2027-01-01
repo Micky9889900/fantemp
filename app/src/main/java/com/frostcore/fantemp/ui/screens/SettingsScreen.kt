@@ -68,6 +68,7 @@ fun SettingsScreen(
     onSetThemeMode: (String) -> Unit,
     onSetBackgroundStyle: (String) -> Unit,
     onSetReduceMotion: (Boolean) -> Unit = {},
+    onSetDailyReminder: (Boolean, Int) -> Unit = { _, _ -> },
     onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
@@ -166,6 +167,44 @@ fun SettingsScreen(
 
         item {
             StaggeredEntrance(index = 2) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Daily Check Reminder", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            val hr = settings.dailyReminderHour
+                            val hrLabel = if (hr < 12) "$hr:00 AM" else if (hr == 12) "12:00 PM" else "${hr - 12}:00 PM"
+                            Text(
+                                "Opt-in gentle reminder at $hrLabel (max 1/day)",
+                                color = p.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.dailyReminderEnabled,
+                            onCheckedChange = { want -> onSetDailyReminder(want, settings.dailyReminderHour) },
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                        )
+                    }
+                    if (settings.dailyReminderEnabled) {
+                        Spacer(Modifier.height(6.dp))
+                        Slider(
+                            value = settings.dailyReminderHour.toFloat(),
+                            onValueChange = { onSetDailyReminder(true, it.roundToInt()) },
+                            valueRange = 8f..22f,
+                            steps = 13,
+                            colors = SliderDefaults.colors(thumbColor = p.neonCyan, activeTrackColor = p.neonPurple)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 3) {
                 NeonGlassCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
