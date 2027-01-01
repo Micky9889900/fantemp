@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -31,8 +32,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +49,10 @@ import com.frostcore.fantemp.BuildConfig
 import com.frostcore.fantemp.ads.AdManager
 import com.frostcore.fantemp.data.UserSettings
 import com.frostcore.fantemp.domain.formatTemp
+import com.frostcore.fantemp.ui.animations.StaggeredEntrance
 import com.frostcore.fantemp.ui.components.NeonGlassCard
+import com.frostcore.fantemp.ui.components.NeonIconType
+import com.frostcore.fantemp.ui.components.ScreenHeader
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 import kotlin.math.roundToInt
 
@@ -60,97 +66,137 @@ fun SettingsScreen(
     onSetAlertEnabled: (Boolean) -> Unit,
     onSetAlertThresholdC: (Float) -> Unit,
     onSetThemeMode: (String) -> Unit,
-    onSetBackgroundStyle: (String) -> Unit
+    onSetBackgroundStyle: (String) -> Unit,
+    onSetReduceMotion: (Boolean) -> Unit = {},
+    onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
     val ctx = LocalContext.current
     val activity = ctx as? Activity
     val privacyRequired by AdManager.privacyOptionsRequired.collectAsState()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex * 240f + listState.firstVisibleItemScrollOffset }
+            .collect { onScrollOffsetChange(it) }
+    }
 
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> onSetAlertEnabled(granted) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Settings", color = p.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Units, alerts, neon backgrounds, and privacy", color = p.textSecondary, fontSize = 13.sp)
+            ScreenHeader(
+                title = "Settings",
+                subtitle = "Units, alerts, motion, themes, and privacy",
+                iconType = NeonIconType.SETTINGS
+            )
         }
 
         item {
-            NeonGlassCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("Temperature Unit", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(if (settings.useFahrenheit) "Fahrenheit (°F)" else "Celsius (°C)", color = p.textSecondary, fontSize = 12.sp)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UnitChip("°C", !settings.useFahrenheit) { onSetUseFahrenheit(false) }
-                        UnitChip("°F", settings.useFahrenheit) { onSetUseFahrenheit(true) }
+            StaggeredEntrance(index = 0) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Temperature Unit", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(if (settings.useFahrenheit) "Fahrenheit (°F)" else "Celsius (°C)", color = p.textSecondary, fontSize = 12.sp)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TogglePill("°C", !settings.useFahrenheit) { onSetUseFahrenheit(false) }
+                            TogglePill("°F", settings.useFahrenheit) { onSetUseFahrenheit(true) }
+                        }
                     }
                 }
             }
         }
 
         item {
-            NeonGlassCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("Temperature Alert", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            "Alert above ${formatTemp(settings.alertThresholdC, settings.useFahrenheit)}",
-                            color = p.textSecondary,
-                            fontSize = 12.sp
+            StaggeredEntrance(index = 1) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Temperature Alert", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Alert above ${formatTemp(settings.alertThresholdC, settings.useFahrenheit)}",
+                                color = p.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.alertEnabled,
+                            onCheckedChange = { want ->
+                                if (want && Build.VERSION.SDK_INT >= 33 &&
+                                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    onSetAlertEnabled(want)
+                                }
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
                         )
                     }
-                    Switch(
-                        checked = settings.alertEnabled,
-                        onCheckedChange = { enable ->
-                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                onSetAlertEnabled(enable)
-                            }
-                        },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                    Spacer(Modifier.height(8.dp))
+                    Slider(
+                        value = settings.alertThresholdC,
+                        onValueChange = { onSetAlertThresholdC(it.roundToInt().toFloat()) },
+                        valueRange = 35f..50f,
+                        steps = 14,
+                        colors = SliderDefaults.colors(thumbColor = p.neonCyan, activeTrackColor = p.neonPurple)
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Slider(
-                    value = settings.alertThresholdC,
-                    onValueChange = { onSetAlertThresholdC(it.roundToInt().toFloat()) },
-                    valueRange = 35f..50f,
-                    steps = 14,
-                    colors = SliderDefaults.colors(thumbColor = p.neonCyan, activeTrackColor = p.neonPurple)
-                )
             }
         }
 
-        // Background Art Picker
         item {
-            NeonGlassCard {
-                Text("Screen Background Art", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("Rotate automatically per screen or pick your favorite neon wallpaper", color = p.textSecondary, fontSize = 12.sp)
-                Spacer(Modifier.height(10.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
+            StaggeredEntrance(index = 2) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Reduce Motion", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Minimizes orbital animations & transitions (also follows Android system setting)",
+                                color = p.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.reduceMotion,
+                            onCheckedChange = onSetReduceMotion,
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 3) {
+                NeonGlassCard {
+                    Text("Ambient Glow Palette", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Rotate automatically per screen or pick a procedural glow style", color = p.textSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    val styles = listOf(
                         "auto" to "Auto (Per Screen)",
                         "galaxy" to "Galaxy",
                         "circuit" to "Circuit",
@@ -158,68 +204,76 @@ fun SettingsScreen(
                         "crystals" to "Ice Crystals",
                         "wave" to "Neon Wave",
                         "nebula" to "Nebula"
-                    ).forEach { (key, label) ->
-                        UnitChip(label, settings.backgroundStyle == key) { onSetBackgroundStyle(key) }
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        styles.forEach { (key, label) ->
+                            TogglePill(label, settings.backgroundStyle == key) { onSetBackgroundStyle(key) }
+                        }
                     }
                 }
             }
         }
 
         item {
-            NeonGlassCard {
-                Text("Theme Accent", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    UnitChip("Neon Dark", settings.themeMode == "neon_dark") { onSetThemeMode("neon_dark") }
-                    UnitChip("Midnight Blue", settings.themeMode == "midnight_blue") { onSetThemeMode("midnight_blue") }
+            StaggeredEntrance(index = 4) {
+                NeonGlassCard {
+                    Text("Theme Accent", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TogglePill("Neon Dark", settings.themeMode == "neon_dark") { onSetThemeMode("neon_dark") }
+                        TogglePill("Midnight Blue", settings.themeMode == "midnight_blue") { onSetThemeMode("midnight_blue") }
+                    }
+                }
+            }
+        }
+
+        item {
+            NeonGlassCard(
+                onClick = {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+                }
+            ) {
+                Text("Privacy Policy", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(PRIVACY_URL, color = p.neonCyan, fontSize = 12.sp)
+            }
+        }
+
+        if (privacyRequired && activity != null) {
+            item {
+                NeonGlassCard(onClick = { AdManager.showPrivacyOptions(activity) }) {
+                    Text("Ad Privacy Options", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Update your ad consent preferences", color = p.textSecondary, fontSize = 12.sp)
                 }
             }
         }
 
         item {
             NeonGlassCard {
-                Text("Privacy & About", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Privacy Policy →",
-                    color = p.neonCyan,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
-                    }.padding(vertical = 6.dp)
-                )
-                if (privacyRequired && activity != null) {
-                    Text(
-                        "Manage Ad Consent Preferences →",
-                        color = p.neonPurple,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { AdManager.showPrivacyOptions(activity) }.padding(vertical = 6.dp)
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("FanTemp: Phone Temperature v${BuildConfig.VERSION_NAME}", color = p.textSecondary, fontSize = 12.sp)
-                Text("Developer: FrostCore Labs", color = p.textSecondary, fontSize = 12.sp)
-                Text("Support: safespot.crashreports@gmail.com", color = p.textSecondary, fontSize = 12.sp)
+                Text("About FanTemp", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text("Version ${BuildConfig.VERSION_NAME} · FrostCore Labs", color = p.textSecondary, fontSize = 12.sp)
+                Text("Contact: safespot.crashreports@gmail.com", color = p.textSecondary, fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-private fun UnitChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TogglePill(label: String, selected: Boolean, onClick: () -> Unit) {
     val p = LocalFanTempPalette.current
     Text(
         text = label,
         color = if (selected) p.neonCyan else p.textSecondary,
-        fontSize = 12.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) p.neonCyan.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-            .border(1.dp, if (selected) p.neonCyan else Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
+            .background(if (selected) p.neonCyan.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.06f))
+            .border(1.dp, if (selected) p.neonCyan else Color.White.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
     )
 }

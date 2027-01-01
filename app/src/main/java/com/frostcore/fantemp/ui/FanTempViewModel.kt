@@ -3,7 +3,8 @@ package com.frostcore.fantemp.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.frostcore.fantemp.FanTempApp
+import com.frostcore.fantemp.data.FanTempDatabase
+import com.frostcore.fantemp.data.PreferencesRepository
 import com.frostcore.fantemp.data.TempSampleEntity
 import com.frostcore.fantemp.data.UserSettings
 import com.frostcore.fantemp.domain.BatterySnapshot
@@ -12,6 +13,8 @@ import com.frostcore.fantemp.domain.DeviceMonitor
 import com.frostcore.fantemp.domain.InstalledAppInfo
 import com.frostcore.fantemp.domain.SecuritySnapshot
 import com.frostcore.fantemp.domain.StorageSnapshot
+import com.frostcore.fantemp.domain.TempStatus
+import com.frostcore.fantemp.domain.classifyTemperature
 import com.frostcore.fantemp.domain.computeHealthScore
 import com.frostcore.fantemp.widget.FanTempWidgetProvider
 import kotlinx.coroutines.Dispatchers
@@ -23,49 +26,40 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class GamingHeatSessionState(
     val isRunning: Boolean = false,
-    val elapsedSeconds: Int = 0,
-    val samplesC: List<Float> = emptyList()
+    val elapsedSeconds: Long = 0L,
+    val samplesC: List<Float> = emptyList(),
+    val peakFlashTick: Int = 0
 ) {
     val peakC: Float? get() = samplesC.maxOrNull()
-    val avgC: Float? get() = if (samplesC.isNotEmpty()) samplesC.average().toFloat() else null
+    val avgC: Float? get() = if (samplesC.isEmpty()) null else samplesC.average().toFloat()
     val currentC: Float? get() = samplesC.lastOrNull()
 }
 
 data class DashboardUiState(
-    val battery: BatterySnapshot = BatterySnapshot(
-        levelPct = 80, tempC = 32.0f, voltageMv = 4100,
-        healthLabel = "Good", healthGood = true, statusLabel = "Discharging",
-        pluggedLabel = "On Battery", isCharging = false, chargeTimeRemainingMs = null, technology = "Li-ion"
-    ),
+    val battery: BatterySnapshot = BatterySnapshot(75, 32.0f, 4100, "Good", true, "Discharging", "On Battery", false, null, "Li-ion"),
     val cpuTempC: Float? = null,
-    val cpuRam: CpuRamSnapshot = CpuRamSnapshot(
-        coreCount = 8, cores = emptyList(), abis = listOf("arm64-v8a"),
-        totalRamBytes = 0L, availableRamBytes = 0L, usedRamBytes = 0L,
-        lowMemory = false, manufacturer = "", model = "",
-        androidVersion = "", sdkInt = 35, hardware = "", board = ""
-    ),
+    val cpuRam: CpuRamSnapshot = CpuRamSnapshot(0, emptyList(), emptyList(), 0L, 0L, 0L, false, "", "", "", 0, "", ""),
     val storage: StorageSnapshot = StorageSnapshot(0L, 0L, 0L),
-    val apps: List<InstalledAppInfo> = emptyList(),
-    val security: SecuritySnapshot = SecuritySnapshot(null, emptyList(), 0),
-    val healthScore: Int = 95,
+    val healthScore: Int = 92,
     val deltaFromLastC: Float? = null,
     val isCheckingTemp: Boolean = false,
-    val lastCheckedNote: String? = null,
+    val checkGeneration: Int = 0,
+    val apps: List<InstalledAppInfo> = emptyList(),
     val appsLoaded: Boolean = false,
+    val security: SecuritySnapshot? = null,
     val securityLoaded: Boolean = false,
     val gamingSession: GamingHeatSessionState = GamingHeatSessionState()
-)
+) {
+    val tempStatus: TempStatus get() = classifyTemperature(battery.tempC)
+}
 
-class FanTempViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as FanTempApp
-    private val dao = app.database.tempSampleDao()
-    val prefs = app.preferences
-    private var gamingJob: Job? = null
+class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val prefs = PreferencesRepository(app)
+    private val dao = FanTempDatabase.getInstance(app).tempSampleDao()
 
     val settings: StateFlow<UserSettings> = prefs.settingsFlow.stateIn(
         viewModelScope,
@@ -73,54 +67,30 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
         UserSettings()
     )
 
-    private val _uiState = MutableStateFlow(DashboardUiState())
-    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
-
     val samples24h: StateFlow<List<TempSampleEntity>> = dao
         .observeSince(System.currentTimeMillis() - 24L * 60L * 60L * 1000L)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val _uiState = MutableStateFlow(DashboardUiState())
+    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+
+    private var gamingJob: Job? = null
+
     init {
-        refreshNow(recordSample = true)
-        startLivePolling()
+        refreshAll(recordCheck = false)
     }
 
-    private fun startLivePolling() {
-        viewModelScope.launch(Dispatchers.IO) {
-            while (isActive) {
-                delay(10_000L)
-                refreshNow(recordSample = true)
-            }
-        }
-    }
-
-    fun refreshNow(recordSample: Boolean = false) {
+    fun refreshAll(recordCheck: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             val battery = DeviceMonitor.readBatterySnapshot(app)
             val cpuTemp = DeviceMonitor.readCpuTempIfSane()
             val cpuRam = DeviceMonitor.readCpuRamSnapshot(app)
             val storage = DeviceMonitor.readStorageSnapshot()
-            val health = computeHealthScore(
-                tempC = battery.tempC,
-                batteryHealthGood = battery.healthGood,
-                ramUsedPct = cpuRam.ramUsedPct,
-                storageUsedPct = storage.usedPct
-            )
-            val prevTemp = prefs.current().lastTempC
-            val delta = prevTemp?.let { battery.tempC - it }
+            val prevTemp = prefs.getCurrent().lastTempC
+            val delta = if (prevTemp != null) battery.tempC - prevTemp else null
+            val health = computeHealthScore(battery.tempC, battery.healthGood, cpuRam.ramUsedPct, storage.usedPct)
 
-            _uiState.update {
-                it.copy(
-                    battery = battery,
-                    cpuTempC = cpuTemp,
-                    cpuRam = cpuRam,
-                    storage = storage,
-                    healthScore = health,
-                    deltaFromLastC = delta
-                )
-            }
-
-            if (recordSample) {
+            if (recordCheck) {
                 dao.insert(
                     TempSampleEntity(
                         timestampMs = System.currentTimeMillis(),
@@ -129,19 +99,43 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
                         batteryLevel = battery.levelPct
                     )
                 )
+                prefs.recordCheckAndTemp(battery.tempC)
+                FanTempWidgetProvider.updateAllWidgets(app)
+            }
+
+            _uiState.update {
+                it.copy(
+                    battery = battery,
+                    cpuTempC = cpuTemp,
+                    cpuRam = cpuRam,
+                    storage = storage,
+                    healthScore = health,
+                    deltaFromLastC = delta,
+                    isCheckingTemp = false
+                )
             }
         }
     }
 
     fun runCheckTemperature() {
         if (_uiState.value.isCheckingTemp) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingTemp = true, lastCheckedNote = null) }
-            delay(1200L)
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isCheckingTemp = true) }
+            delay(650)
+            val midBattery = DeviceMonitor.readBatterySnapshot(app)
+            _uiState.update { it.copy(battery = midBattery) }
+            delay(650)
+            val midCpu = DeviceMonitor.readCpuTempIfSane()
+            _uiState.update { it.copy(cpuTempC = midCpu) }
+            delay(600)
+
             val battery = DeviceMonitor.readBatterySnapshot(app)
             val cpuTemp = DeviceMonitor.readCpuTempIfSane()
-            val prevTemp = prefs.current().lastTempC
-            val delta = prevTemp?.let { battery.tempC - it }
+            val cpuRam = DeviceMonitor.readCpuRamSnapshot(app)
+            val storage = DeviceMonitor.readStorageSnapshot()
+            val prevTemp = prefs.getCurrent().lastTempC
+            val delta = if (prevTemp != null) battery.tempC - prevTemp else null
+            val health = computeHealthScore(battery.tempC, battery.healthGood, cpuRam.ramUsedPct, storage.usedPct)
 
             dao.insert(
                 TempSampleEntity(
@@ -151,12 +145,8 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
                     batteryLevel = battery.levelPct
                 )
             )
-            prefs.recordTemperatureCheck(battery.tempC)
+            prefs.recordCheckAndTemp(battery.tempC)
             FanTempWidgetProvider.updateAllWidgets(app)
-
-            val cpuRam = DeviceMonitor.readCpuRamSnapshot(app)
-            val storage = DeviceMonitor.readStorageSnapshot()
-            val health = computeHealthScore(battery.tempC, battery.healthGood, cpuRam.ramUsedPct, storage.usedPct)
 
             _uiState.update {
                 it.copy(
@@ -167,14 +157,15 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
                     healthScore = health,
                     deltaFromLastC = delta,
                     isCheckingTemp = false,
-                    lastCheckedNote = "Sensors read · Status: ${battery.tempStatus.label}"
+                    checkGeneration = it.checkGeneration + 1
                 )
             }
         }
     }
 
     fun toggleGamingSession() {
-        if (_uiState.value.gamingSession.isRunning) {
+        val running = _uiState.value.gamingSession.isRunning
+        if (running) {
             gamingJob?.cancel()
             gamingJob = null
             _uiState.update { it.copy(gamingSession = it.gamingSession.copy(isRunning = false)) }
@@ -184,23 +175,31 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
                 it.copy(
                     gamingSession = GamingHeatSessionState(
                         isRunning = true,
-                        elapsedSeconds = 0,
-                        samplesC = listOf(initialTemp)
+                        elapsedSeconds = 0L,
+                        samplesC = listOf(initialTemp),
+                        peakFlashTick = 0
                     )
                 )
             }
             gamingJob?.cancel()
             gamingJob = viewModelScope.launch(Dispatchers.IO) {
-                var sec = 0
-                while (isActive) {
+                var sec = 0L
+                while (true) {
                     delay(1000L)
-                    sec += 1
-                    val shouldSample = sec % 3 == 0
-                    val nextTemp = if (shouldSample) DeviceMonitor.readBatterySnapshot(app).tempC else null
+                    sec += 1L
+                    val nextTemp = if (sec % 3L == 0L) DeviceMonitor.readBatterySnapshot(app).tempC else null
                     _uiState.update { st ->
                         val gs = st.gamingSession
+                        val prevPeak = gs.peakC ?: Float.MIN_VALUE
                         val updatedSamples = if (nextTemp != null) (gs.samplesC + nextTemp).takeLast(120) else gs.samplesC
-                        st.copy(gamingSession = gs.copy(elapsedSeconds = sec, samplesC = updatedSamples))
+                        val newPeak = nextTemp != null && nextTemp > prevPeak
+                        st.copy(
+                            gamingSession = gs.copy(
+                                elapsedSeconds = sec,
+                                samplesC = updatedSamples,
+                                peakFlashTick = if (newPeak) gs.peakFlashTick + 1 else gs.peakFlashTick
+                            )
+                        )
                     }
                 }
             }
@@ -238,5 +237,7 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
     fun setAlertThresholdC(v: Float) = viewModelScope.launch { prefs.setAlertThresholdC(v) }
     fun setThemeMode(mode: String) = viewModelScope.launch { prefs.setThemeMode(mode) }
     fun setBackgroundStyle(style: String) = viewModelScope.launch { prefs.setBackgroundStyle(style) }
+    fun setReduceMotion(v: Boolean) = viewModelScope.launch { prefs.setReduceMotion(v) }
+    fun setGamingVibrateOnThreshold(v: Boolean) = viewModelScope.launch { prefs.setGamingVibrateOnThreshold(v) }
     fun unlock24hHistory() = viewModelScope.launch { prefs.unlock24hHistory() }
 }

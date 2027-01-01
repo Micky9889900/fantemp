@@ -1,17 +1,27 @@
 package com.frostcore.fantemp.ui.components
 
-import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,91 +49,156 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frostcore.fantemp.R
 import com.frostcore.fantemp.domain.TempStatus
+import com.frostcore.fantemp.domain.formatTemp
 import com.frostcore.fantemp.domain.formatTempWhole
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
+import com.frostcore.fantemp.ui.theme.LocalReduceMotion
 import kotlin.math.max
 import kotlin.math.min
-
-@DrawableRes
-fun resolveScreenBackground(route: String, backgroundStyle: String): Int {
-    return when (backgroundStyle) {
-        "galaxy" -> R.drawable.bg_galaxy
-        "circuit" -> R.drawable.bg_circuit
-        "portal" -> R.drawable.bg_portal
-        "crystals" -> R.drawable.bg_ice_crystals
-        "wave" -> R.drawable.bg_wave
-        "nebula" -> R.drawable.bg_nebula
-        else -> when (route) {
-            "home" -> R.drawable.bg_galaxy
-            "temperature", "cooler" -> R.drawable.bg_ice_crystals
-            "battery", "battery_saver" -> R.drawable.bg_circuit
-            "cpu_ram", "cpu_monitor" -> R.drawable.bg_portal
-            "storage", "junk_cleaner" -> R.drawable.bg_wave
-            "gaming_heat", "game_booster" -> R.drawable.bg_nebula
-            "apps", "app_manager" -> R.drawable.bg_hex_wave
-            "security" -> R.drawable.bg_aurora_bars
-            else -> R.drawable.bg_galaxy
-        }
-    }
-}
+import kotlin.math.roundToInt
 
 @Composable
 fun NeonBackground(
-    @DrawableRes backgroundRes: Int = R.drawable.bg_galaxy,
+    route: String = "home",
+    backgroundStyle: String = "auto",
+    scrollOffsetPx: () -> Float = { 0f },
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val p = LocalFanTempPalette.current
+    val resolvedStyle = if (backgroundStyle == "auto") {
+        when (route) {
+            "home" -> "galaxy"
+            "temperature", "cooler" -> "crystals"
+            "battery", "battery_saver" -> "circuit"
+            "cpu_ram", "cpu_monitor" -> "portal"
+            "storage", "junk_cleaner" -> "wave"
+            "gaming_heat", "game_booster" -> "nebula"
+            "apps", "app_manager" -> "circuit"
+            "security" -> "portal"
+            else -> "galaxy"
+        }
+    } else backgroundStyle
+
+    val (glowA, glowB) = when (resolvedStyle) {
+        "crystals" -> Color(0xFF18D8FF) to Color(0xFF4F46E5)
+        "circuit" -> Color(0xFF22D3EE) to Color(0xFF2EE6A6)
+        "portal" -> Color(0xFF38BDF8) to Color(0xFFA855F7)
+        "wave" -> Color(0xFF6366F1) to Color(0xFFEC4899)
+        "nebula" -> Color(0xFFA855F7) to Color(0xFFEC4899)
+        else -> Color(0xFF22D3EE) to Color(0xFF9333EA)
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(p.bgTop, p.bgBottom)))
+            .background(Brush.verticalGradient(listOf(p.bgTop, p.bgMid, p.bgBottom)))
     ) {
-        Image(
-            painter = painterResource(id = backgroundRes),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .alpha(0.42f)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xA8050919),
-                            Color(0x88070C24),
-                            Color(0xC8050919)
-                        )
-                    )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val parallax = scrollOffsetPx() * 0.14f
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowA.copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(w * 0.18f, h * 0.14f - parallax * 0.4f),
+                    radius = w * 0.85f
+                ),
+                center = Offset(w * 0.18f, h * 0.14f - parallax * 0.4f),
+                radius = w * 0.85f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowB.copy(alpha = 0.20f), Color.Transparent),
+                    center = Offset(w * 0.86f, h * 0.48f - parallax * 0.3f),
+                    radius = w * 0.80f
+                ),
+                center = Offset(w * 0.86f, h * 0.48f - parallax * 0.3f),
+                radius = w * 0.80f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(p.neonPink.copy(alpha = 0.10f), Color.Transparent),
+                    center = Offset(w * 0.35f, h * 0.88f),
+                    radius = w * 0.70f
+                ),
+                center = Offset(w * 0.35f, h * 0.88f),
+                radius = w * 0.70f
+            )
+
+            val traceColor = glowA.copy(alpha = 0.11f)
+            val traceStroke = 1.dp.toPx()
+            val leftTrace = Path().apply {
+                moveTo(w * 0.04f, h * 0.06f)
+                lineTo(w * 0.04f, h * 0.22f)
+                lineTo(w * 0.11f, h * 0.27f)
+                lineTo(w * 0.11f, h * 0.42f)
+            }
+            drawPath(leftTrace, color = traceColor, style = Stroke(width = traceStroke))
+            drawCircle(color = glowA.copy(alpha = 0.24f), radius = 2.5.dp.toPx(), center = Offset(w * 0.11f, h * 0.42f))
+
+            val rightTrace = Path().apply {
+                moveTo(w * 0.96f, h * 0.12f)
+                lineTo(w * 0.96f, h * 0.34f)
+                lineTo(w * 0.88f, h * 0.40f)
+                lineTo(w * 0.88f, h * 0.62f)
+                lineTo(w * 0.94f, h * 0.67f)
+            }
+            drawPath(rightTrace, color = glowB.copy(alpha = 0.12f), style = Stroke(width = traceStroke))
+            drawCircle(color = glowB.copy(alpha = 0.24f), radius = 2.5.dp.toPx(), center = Offset(w * 0.88f, h * 0.40f))
+
+            val stars = listOf(
+                Triple(0.12f, 0.08f, 1.3f), Triple(0.32f, 0.05f, 1.0f), Triple(0.68f, 0.09f, 1.5f),
+                Triple(0.84f, 0.16f, 1.1f), Triple(0.22f, 0.26f, 1.2f), Triple(0.76f, 0.28f, 1.6f),
+                Triple(0.08f, 0.45f, 1.1f), Triple(0.92f, 0.52f, 1.4f), Triple(0.18f, 0.64f, 1.2f),
+                Triple(0.64f, 0.58f, 1.0f), Triple(0.82f, 0.74f, 1.5f), Triple(0.28f, 0.82f, 1.3f),
+                Triple(0.52f, 0.36f, 0.9f), Triple(0.44f, 0.72f, 1.1f), Triple(0.90f, 0.88f, 1.2f)
+            )
+            stars.forEachIndexed { idx, (sx, sy, rad) ->
+                val depth = if (idx % 2 == 0) 1.0f else 0.55f
+                val y = ((h * sy - parallax * depth) % h + h) % h
+                val col = if (idx % 3 == 0) glowA else if (idx % 3 == 1) Color.White else glowB
+                drawCircle(
+                    color = col.copy(alpha = 0.38f),
+                    radius = rad.dp.toPx(),
+                    center = Offset(w * sx, y)
                 )
-        )
+            }
+        }
         content()
     }
 }
@@ -138,66 +213,151 @@ fun NeonGlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val p = LocalFanTempPalette.current
+    val reduceMotion = LocalReduceMotion.current
     val shape = RoundedCornerShape(cornerRadius)
-    val startColor = borderStart ?: p.borderCyan.copy(alpha = 0.72f)
-    val endColor = borderEnd ?: p.borderPurple.copy(alpha = 0.72f)
-    val baseMod = modifier
-        .clip(shape)
-        .background(
-            Brush.linearGradient(
-                listOf(p.cardBg, p.cardBgAlt)
-            )
-        )
-        .border(
-            width = 1.3.dp,
-            brush = Brush.linearGradient(listOf(startColor, endColor)),
-            shape = shape
-        )
-        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-        .padding(16.dp)
-    Column(modifier = baseMod, content = content)
-}
+    val startColor = borderStart ?: p.borderCyan
+    val midColor = p.borderPurple
+    val endColor = borderEnd ?: p.borderPink
 
-@Composable
-fun AssetIconBadge(
-    @DrawableRes iconRes: Int,
-    contentDescription: String?,
-    size: Dp = 44.dp,
-    modifier: Modifier = Modifier
-) {
-    Image(
-        painter = painterResource(id = iconRes),
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Fit,
-        modifier = modifier.size(size)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && onClick != null && !reduceMotion) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "card_press_scale"
     )
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (pressed && onClick != null) 0.34f else 0.14f,
+        animationSpec = tween(180),
+        label = "card_glow_alpha"
+    )
+    val borderAlpha = if (pressed && onClick != null) 0.98f else 0.72f
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        listOf(startColor.copy(alpha = glowAlpha), endColor.copy(alpha = glowAlpha))
+                    ),
+                    topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
+                    size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
+                    cornerRadius = CornerRadius((cornerRadius + 2.dp).toPx(), (cornerRadius + 2.dp).toPx())
+                )
+            }
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(p.cardBg, p.cardBgAlt)
+                )
+            )
+            .border(
+                width = 1.1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        startColor.copy(alpha = borderAlpha),
+                        midColor.copy(alpha = borderAlpha * 0.9f),
+                        endColor.copy(alpha = borderAlpha)
+                    )
+                ),
+                shape = shape
+            )
+            .let {
+                if (onClick != null) {
+                    it.clickable(
+                        interactionSource = interactionSource,
+                        indication = ripple(color = startColor.copy(alpha = 0.45f)),
+                        onClick = onClick
+                    )
+                } else it
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter)) {
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent)
+                ),
+                start = Offset(size.width * 0.12f, 1.dp.toPx()),
+                end = Offset(size.width * 0.88f, 1.dp.toPx()),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), content = content)
+    }
 }
 
 @Composable
 fun GradientPillButton(
     text: String,
+    iconType: NeonIconType? = null,
     icon: ImageVector? = null,
-    @DrawableRes iconRes: Int? = null,
-    @DrawableRes pillBgRes: Int = R.drawable.btn_pill_gradient,
+    accentStart: Color? = null,
+    accentEnd: Color? = null,
     loading: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val c1 = accentStart ?: Color(0xFF14D4FF)
+    val cMid = Color(0xFF5B5BFF)
+    val c2 = accentEnd ?: Color(0xFFE039D5)
     val shape = RoundedCornerShape(999.dp)
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "btn_scale"
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(c1.copy(alpha = 0.24f), c2.copy(alpha = 0.24f))),
+                    topLeft = Offset(-3.dp.toPx(), 2.dp.toPx()),
+                    size = Size(size.width + 6.dp.toPx(), size.height + 4.dp.toPx()),
+                    cornerRadius = CornerRadius(999f, 999f)
+                )
+            }
             .clip(shape)
-            .clickable(enabled = !loading, onClick = onClick),
+            .background(Brush.horizontalGradient(listOf(c1, cMid, c2)))
+            .border(
+                width = 1.2.dp,
+                brush = Brush.horizontalGradient(
+                    listOf(Color(0xFF9DF7FF), Color.White.copy(alpha = 0.55f), Color(0xFFFFA6F6))
+                ),
+                shape = shape
+            )
+            .clickable(
+                enabled = !loading,
+                interactionSource = interactionSource,
+                indication = ripple(color = Color.White.copy(alpha = 0.35f)),
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(id = pillBgRes),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize()
-        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                    startY = 0f,
+                    endY = size.height * 0.48f
+                ),
+                cornerRadius = CornerRadius(999f, 999f)
+            )
+        }
         Row(
             modifier = Modifier.padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -205,16 +365,17 @@ fun GradientPillButton(
         ) {
             if (loading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                     color = Color.White,
                     strokeWidth = 2.4.dp
                 )
                 Spacer(Modifier.width(10.dp))
-            } else if (iconRes != null) {
-                Image(
-                    painter = painterResource(id = iconRes),
+            } else if (iconType != null) {
+                Icon(
+                    imageVector = iconType.toVector(),
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp)
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
             } else if (icon != null) {
@@ -224,8 +385,9 @@ fun GradientPillButton(
             Text(
                 text = text,
                 color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.2.sp
             )
             if (!loading) {
                 Spacer(Modifier.width(6.dp))
@@ -241,12 +403,55 @@ fun GradientPillButton(
 }
 
 @Composable
-fun TempStatusBadge(status: TempStatus, modifier: Modifier = Modifier) {
+fun AnimatedTempText(
+    tempC: Float,
+    useFahrenheit: Boolean,
+    fontSize: TextUnit = 38.sp,
+    color: Color = LocalFanTempPalette.current.textPrimary,
+    modifier: Modifier = Modifier
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val animatedTemp by animateFloatAsState(
+        targetValue = tempC,
+        animationSpec = if (reduceMotion) tween(0) else tween(520, easing = FastOutSlowInEasing),
+        label = "temp_count"
+    )
+    Text(
+        text = formatTemp(animatedTemp, useFahrenheit),
+        color = color,
+        fontSize = fontSize,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = (-0.5).sp,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun TempStatusBadge(
+    status: TempStatus,
+    popTrigger: Int = 0,
+    modifier: Modifier = Modifier
+) {
     val p = LocalFanTempPalette.current
-    val color = when (status) {
-        TempStatus.NORMAL -> p.statusNormal
-        TempStatus.WARM -> p.statusWarm
-        TempStatus.HOT -> p.statusHot
+    val reduceMotion = LocalReduceMotion.current
+    val color by animateColorAsState(
+        targetValue = when (status) {
+            TempStatus.NORMAL -> p.statusNormal
+            TempStatus.WARM -> p.statusWarm
+            TempStatus.HOT -> p.statusHot
+        },
+        animationSpec = tween(350),
+        label = "badge_color"
+    )
+    val popScale = remember { Animatable(1f) }
+    LaunchedEffect(popTrigger) {
+        if (popTrigger > 0 && !reduceMotion) {
+            popScale.snapTo(0.76f)
+            popScale.animateTo(
+                1f,
+                spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)
+            )
+        }
     }
     val icon = when (status) {
         TempStatus.NORMAL -> Icons.Rounded.CheckCircle
@@ -254,9 +459,13 @@ fun TempStatusBadge(status: TempStatus, modifier: Modifier = Modifier) {
     }
     Row(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            }
             .clip(RoundedCornerShape(999.dp))
-            .background(color.copy(alpha = 0.18f))
-            .border(1.dp, color.copy(alpha = 0.75f), RoundedCornerShape(999.dp))
+            .background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.78f), RoundedCornerShape(999.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -274,54 +483,72 @@ fun TempStatusBadge(status: TempStatus, modifier: Modifier = Modifier) {
 @Composable
 fun NeonRingGauge(
     progress: Float,
-    centerText: String,
+    targetPercent: Int? = null,
+    centerText: String? = null,
     subtitle: String,
     accentStart: Color,
     accentEnd: Color,
-    @DrawableRes ringArtRes: Int? = null,
     size: Dp = 132.dp,
     modifier: Modifier = Modifier
 ) {
     val p = LocalFanTempPalette.current
-    val infinite = rememberInfiniteTransition(label = "gauge_pulse")
-    val glowAlpha by infinite.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "g_alpha"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val target = progress.coerceIn(0.03f, 1f)
+    val sweepAnim = remember { Animatable(if (reduceMotion) target else 0f) }
+
+    LaunchedEffect(target, reduceMotion) {
+        if (reduceMotion) sweepAnim.snapTo(target)
+        else sweepAnim.animateTo(target, tween(850, easing = FastOutSlowInEasing))
+    }
+
+    val displayedText = if (targetPercent != null) {
+        val ratio = if (target > 0f) (sweepAnim.value / target).coerceIn(0f, 1f) else 1f
+        "${(targetPercent * ratio).roundToInt()}%"
+    } else {
+        centerText ?: "${(sweepAnim.value * 100f).roundToInt()}%"
+    }
+
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
-        if (ringArtRes != null) {
-            Image(
-                painter = painterResource(id = ringArtRes),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().alpha(glowAlpha * 0.45f)
-            )
-        }
-        Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-            val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+        Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            val strokePx = 10.dp.toPx()
+            val glowStrokePx = 18.dp.toPx()
+            val sweepDeg = 360f * sweepAnim.value
+
             drawArc(
-                color = Color.White.copy(alpha = 0.12f),
+                color = Color.White.copy(alpha = 0.08f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
-                style = stroke
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            drawArc(
+                brush = Brush.sweepGradient(listOf(accentStart.copy(alpha = 0.28f), accentEnd.copy(alpha = 0.28f), accentStart.copy(alpha = 0.28f))),
+                startAngle = -90f,
+                sweepAngle = sweepDeg,
+                useCenter = false,
+                style = Stroke(width = glowStrokePx, cap = StrokeCap.Round)
             )
             drawArc(
                 brush = Brush.sweepGradient(listOf(accentStart, accentEnd, accentStart)),
                 startAngle = -90f,
-                sweepAngle = 360f * progress.coerceIn(0.03f, 1f),
+                sweepAngle = sweepDeg,
                 useCenter = false,
-                style = stroke
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(centerText, color = p.textPrimary, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-            Text(subtitle, color = p.textSecondary, fontSize = 11.sp)
+            Text(
+                text = displayedText,
+                color = p.textPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = subtitle,
+                color = p.textSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -330,139 +557,291 @@ fun NeonRingGauge(
 fun TempLineChart(
     tempsC: List<Float>,
     useFahrenheit: Boolean,
+    timestampsMs: List<Long> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val p = LocalFanTempPalette.current
+    val reduceMotion = LocalReduceMotion.current
     val points = if (tempsC.size >= 2) tempsC else listOf(tempsC.firstOrNull() ?: 32f, tempsC.firstOrNull() ?: 32f)
     val peakC = points.maxOrNull() ?: 32f
     val latestC = points.lastOrNull() ?: 32f
     val minVal = min(20f, (points.minOrNull() ?: 25f) - 4f)
     val maxVal = max(50f, peakC + 6f)
 
+    val drawProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(points.size, reduceMotion) {
+        if (reduceMotion) {
+            drawProgress.snapTo(1f)
+        } else {
+            drawProgress.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
+        }
+    }
+
+    var selectedIdx by remember(points.size) { mutableIntStateOf(-1) }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(132.dp)
+            .height(136.dp)
             .clip(RoundedCornerShape(14.dp))
+            .background(Color(0x55080E26))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+            .pointerInput(points) {
+                detectTapGestures { offset ->
+                    val leftPad = 38.dp.toPx()
+                    val rightPad = 14.dp.toPx()
+                    val usable = (size.width - leftPad - rightPad).coerceAtLeast(1f)
+                    val frac = ((offset.x - leftPad) / usable).coerceIn(0f, 1f)
+                    val idx = (frac * (points.size - 1)).roundToInt().coerceIn(0, points.lastIndex)
+                    selectedIdx = if (selectedIdx == idx) -1 else idx
+                }
+            }
+            .pointerInput(points) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, _ ->
+                        val leftPad = 38.dp.toPx()
+                        val rightPad = 14.dp.toPx()
+                        val usable = (size.width - leftPad - rightPad).coerceAtLeast(1f)
+                        val frac = ((change.position.x - leftPad) / usable).coerceIn(0f, 1f)
+                        selectedIdx = (frac * (points.size - 1)).roundToInt().coerceIn(0, points.lastIndex)
+                    }
+                )
+            }
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.panel_frame_wide),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize().alpha(0.28f)
-        )
-        Canvas(modifier = Modifier.fillMaxSize().padding(start = 36.dp, top = 20.dp, end = 14.dp, bottom = 12.dp)) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 38.dp, top = 26.dp, end = 14.dp, bottom = 14.dp)
+        ) {
             val w = size.width
             val h = size.height
             for (i in 0..3) {
-                val y = h * i / 3
+                val y = h * i / 3f
                 drawLine(
-                    color = Color.White.copy(alpha = 0.11f),
+                    color = Color.White.copy(alpha = 0.09f),
                     start = Offset(0f, y),
                     end = Offset(w, y),
                     strokeWidth = 1.dp.toPx()
                 )
             }
+            for (i in 1..3) {
+                val x = w * i / 4f
+                drawLine(
+                    color = Color.White.copy(alpha = 0.05f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, h),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+
             val coords = points.mapIndexed { idx, v ->
                 val x = if (points.size <= 1) w else (idx.toFloat() / (points.size - 1)) * w
                 val norm = ((v - minVal) / (maxVal - minVal).coerceAtLeast(1f)).coerceIn(0f, 1f)
                 val y = h - norm * h
                 Offset(x, y)
             }
-            val linePath = Path().apply {
-                coords.forEachIndexed { idx, pt ->
-                    if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+
+            val visibleMaxX = w * drawProgress.value
+            val visibleCoords = mutableListOf<Offset>()
+            for (i in coords.indices) {
+                val pt = coords[i]
+                if (pt.x <= visibleMaxX) {
+                    visibleCoords.add(pt)
+                } else {
+                    if (i > 0) {
+                        val prev = coords[i - 1]
+                        val seg = (pt.x - prev.x).coerceAtLeast(0.001f)
+                        val t = ((visibleMaxX - prev.x) / seg).coerceIn(0f, 1f)
+                        visibleCoords.add(Offset(visibleMaxX, prev.y + (pt.y - prev.y) * t))
+                    }
+                    break
                 }
             }
-            val fillPath = Path().apply {
-                addPath(linePath)
-                lineTo(coords.last().x, h)
-                lineTo(coords.first().x, h)
-                close()
-            }
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    listOf(p.neonCyan.copy(alpha = 0.32f), p.neonPurple.copy(alpha = 0.04f))
+
+            if (visibleCoords.size >= 2) {
+                val linePath = Path().apply {
+                    moveTo(visibleCoords.first().x, visibleCoords.first().y)
+                    for (i in 1 until visibleCoords.size) {
+                        val prev = visibleCoords[i - 1]
+                        val curr = visibleCoords[i]
+                        val cx = (prev.x + curr.x) / 2f
+                        cubicTo(cx, prev.y, cx, curr.y, curr.x, curr.y)
+                    }
+                }
+                val fillPath = Path().apply {
+                    addPath(linePath)
+                    lineTo(visibleCoords.last().x, h)
+                    lineTo(visibleCoords.first().x, h)
+                    close()
+                }
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        listOf(p.neonCyan.copy(alpha = 0.28f), p.neonPurple.copy(alpha = 0.14f), Color.Transparent)
+                    )
                 )
-            )
-            drawPath(
-                path = linePath,
-                brush = Brush.horizontalGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink)),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
+                drawPath(
+                    path = linePath,
+                    brush = Brush.horizontalGradient(listOf(p.neonCyan.copy(alpha = 0.35f), p.neonPurple.copy(alpha = 0.35f), p.neonPink.copy(alpha = 0.35f))),
+                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                drawPath(
+                    path = linePath,
+                    brush = Brush.horizontalGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink)),
+                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+
+            val peakIndex = points.indices.maxByOrNull { points[it] } ?: 0
             coords.forEachIndexed { idx, pt ->
-                val isLast = idx == coords.lastIndex
-                val isPeak = points[idx] == peakC
-                if (isLast || isPeak || points.size <= 10) {
+                if (pt.x <= visibleMaxX + 1f) {
+                    val isPeak = idx == peakIndex
+                    val isLast = idx == coords.lastIndex
+                    val isSel = idx == selectedIdx
+                    val dotColor = when {
+                        isSel -> Color.White
+                        isPeak -> p.neonPink
+                        isLast -> p.statusNormal
+                        else -> p.neonCyan
+                    }
+                    if (isPeak || isLast || isSel) {
+                        drawCircle(color = dotColor.copy(alpha = 0.32f), radius = 7.dp.toPx(), center = pt)
+                    }
                     drawCircle(
-                        color = if (isLast) p.statusNormal else if (isPeak) p.neonPink else p.neonCyan,
-                        radius = if (isLast || isPeak) 4.5.dp.toPx() else 2.8.dp.toPx(),
+                        color = dotColor,
+                        radius = if (isPeak || isLast || isSel) 4.dp.toPx() else 2.5.dp.toPx(),
                         center = pt
                     )
                 }
             }
+
+            if (selectedIdx in coords.indices) {
+                val pt = coords[selectedIdx]
+                drawLine(
+                    color = p.neonCyan.copy(alpha = 0.65f),
+                    start = Offset(pt.x, 0f),
+                    end = Offset(pt.x, h),
+                    strokeWidth = 1.2.dp.toPx()
+                )
+            }
         }
+
         Column(
-            modifier = Modifier.align(Alignment.CenterStart).height(132.dp).padding(start = 4.dp, top = 16.dp, bottom = 10.dp),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(formatTempWhole(maxVal, useFahrenheit), color = p.textSecondary, fontSize = 10.sp)
-            Text(formatTempWhole((maxVal + minVal) / 2f, useFahrenheit), color = p.textSecondary, fontSize = 10.sp)
-            Text(formatTempWhole(minVal, useFahrenheit), color = p.textSecondary, fontSize = 10.sp)
+            Text(formatTempWhole(maxVal, useFahrenheit), color = p.textMuted, fontSize = 9.sp)
+            Spacer(Modifier.height(24.dp))
+            Text(formatTempWhole((maxVal + minVal) / 2f, useFahrenheit), color = p.textMuted, fontSize = 9.sp)
+            Spacer(Modifier.height(24.dp))
+            Text(formatTempWhole(minVal, useFahrenheit), color = p.textMuted, fontSize = 9.sp)
         }
-        Row(
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            MiniPill("Peak ${formatTempWhole(peakC, useFahrenheit)}", p.neonPink)
-            MiniPill("Now ${formatTempWhole(latestC, useFahrenheit)}", p.statusNormal)
+
+        if (selectedIdx in points.indices) {
+            val selTemp = points[selectedIdx]
+            val ageLabel = if (selectedIdx in timestampsMs.indices) {
+                val mins = ((System.currentTimeMillis() - timestampsMs[selectedIdx]) / 60_000L).coerceAtLeast(0L)
+                if (mins == 0L) "Just now" else "${mins}m ago"
+            } else {
+                val stepsAgo = points.lastIndex - selectedIdx
+                if (stepsAgo == 0) "Now" else "-${stepsAgo} pt"
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xEE0F1B44))
+                    .border(1.dp, p.neonCyan.copy(alpha = 0.85f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${formatTemp(selTemp, useFahrenheit)} · $ageLabel",
+                    color = p.textPrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ChartBadge("Peak ${formatTempWhole(peakC, useFahrenheit)}", p.neonPink)
+                ChartBadge("Now ${formatTempWhole(latestC, useFahrenheit)}", p.statusNormal)
+            }
         }
     }
 }
 
 @Composable
-private fun MiniPill(text: String, color: Color) {
-    Box(
+private fun ChartBadge(text: String, color: Color) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(color.copy(alpha = 0.22f))
-            .border(1.dp, color.copy(alpha = 0.75f), RoundedCornerShape(999.dp))
+            .background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
             .padding(horizontal = 8.dp, vertical = 2.dp)
-    ) {
-        Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    }
+    )
 }
 
 @Composable
-fun ToolTopBar(
+fun ScreenHeader(
     title: String,
     subtitle: String? = null,
-    onBack: () -> Unit
+    iconType: NeonIconType? = null,
+    onBack: (() -> Unit)? = null
 ) {
     val p = LocalFanTempPalette.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(p.cardBg)
-                .border(1.dp, p.borderCyan.copy(alpha = 0.6f), CircleShape)
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = p.textPrimary)
+        if (onBack != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xCC111A3E))
+                    .border(1.dp, p.borderCyan.copy(alpha = 0.5f), CircleShape)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    tint = p.textPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, color = p.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            if (subtitle != null) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = p.textPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.2).sp
+            )
+            if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, color = p.textSecondary, fontSize = 12.sp)
             }
+        }
+        if (iconType != null) {
+            Spacer(Modifier.width(10.dp))
+            NeonIconTile(
+                type = iconType,
+                contentDescription = title,
+                size = 42.dp,
+                cornerRadius = 13.dp,
+                expandOnEntry = true
+            )
         }
     }
 }
@@ -470,34 +849,57 @@ fun ToolTopBar(
 @Composable
 fun NeonBottomBar(
     currentRoute: String,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val p = LocalFanTempPalette.current
+    val reduceMotion = LocalReduceMotion.current
+    val infinite = rememberInfiniteTransition(label = "nav_fan_rot")
+    val centerRot by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "center_fan_angle"
+    )
+
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
-                .align(Alignment.BottomCenter)
+                .height(64.dp)
+                .drawBehind {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(p.borderCyan.copy(alpha = 0.16f), p.borderPurple.copy(alpha = 0.18f), p.borderPink.copy(alpha = 0.16f))
+                        ),
+                        topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
+                        size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
+                        cornerRadius = CornerRadius(26.dp.toPx(), 26.dp.toPx())
+                    )
+                }
                 .clip(RoundedCornerShape(24.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xEB0B1333), Color(0xEB151A48))))
+                .background(Color(0xF509102A))
                 .border(
-                    1.3.dp,
-                    Brush.horizontalGradient(listOf(p.borderCyan.copy(alpha = 0.8f), p.borderPurple.copy(alpha = 0.8f))),
+                    1.2.dp,
+                    Brush.horizontalGradient(listOf(p.borderCyan.copy(alpha = 0.78f), p.borderPurple.copy(alpha = 0.75f), p.borderPink.copy(alpha = 0.75f))),
                     RoundedCornerShape(24.dp)
                 )
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavTabItem("Home", Icons.Rounded.Home, currentRoute == "home") { onNavigate("home") }
             NavTabItem("Tools", Icons.Rounded.Build, currentRoute == "tools") { onNavigate("tools") }
-            Spacer(Modifier.width(64.dp))
+            Spacer(Modifier.width(66.dp))
             NavTabItem("Battery", Icons.Rounded.BatteryChargingFull, currentRoute == "battery") { onNavigate("battery") }
             NavTabItem("Settings", Icons.Rounded.Settings, currentRoute == "settings") { onNavigate("settings") }
         }
@@ -508,22 +910,41 @@ fun NeonBottomBar(
                 .align(Alignment.TopCenter)
                 .offset(y = (-14).dp)
                 .size(64.dp)
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                (if (tempSelected) p.neonCyan else p.neonPurple).copy(alpha = 0.44f),
+                                Color.Transparent
+                            ),
+                            center = center,
+                            radius = size.minDimension * 0.75f
+                        )
+                    )
+                }
                 .clip(CircleShape)
-                .background(Color(0xFF0A1230))
-                .border(
-                    width = if (tempSelected) 2.5.dp else 1.8.dp,
-                    brush = Brush.linearGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink)),
-                    shape = CircleShape
-                )
-                .clickable { onNavigate("temperature") }
-                .padding(5.dp),
+                .background(Brush.radialGradient(listOf(Color(0xFF152254), Color(0xFF070D24))))
+                .clickable { onNavigate("temperature") },
             contentAlignment = Alignment.Center
         ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(1.5.dp)
+                    .graphicsLayer { rotationZ = if (reduceMotion) 0f else centerRot }
+            ) {
+                drawCircle(
+                    brush = Brush.sweepGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink, p.neonCyan)),
+                    style = Stroke(width = if (tempSelected) 2.6.dp.toPx() else 2.0.dp.toPx())
+                )
+            }
             Image(
                 painter = painterResource(id = R.drawable.nav_fan_badge),
                 contentDescription = "Temperature Monitor",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(7.dp)
             )
         }
     }
@@ -537,7 +958,17 @@ private fun NavTabItem(
     onClick: () -> Unit
 ) {
     val p = LocalFanTempPalette.current
-    val tint = if (selected) p.neonCyan else p.textSecondary
+    val tint by animateColorAsState(
+        targetValue = if (selected) p.neonCyan else p.textSecondary,
+        animationSpec = tween(220),
+        label = "nav_tint"
+    )
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (selected) 22.dp else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "nav_ind_w"
+    )
+
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
@@ -545,8 +976,21 @@ private fun NavTabItem(
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
         Spacer(Modifier.height(2.dp))
-        Text(label, color = tint, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+        Spacer(Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .width(indicatorWidth)
+                .height(2.5.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Brush.horizontalGradient(listOf(p.neonCyan, p.neonPink)))
+        )
     }
 }

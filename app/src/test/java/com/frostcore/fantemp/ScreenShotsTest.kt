@@ -3,9 +3,11 @@ package com.frostcore.fantemp
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,7 +25,6 @@ import com.frostcore.fantemp.ui.DashboardUiState
 import com.frostcore.fantemp.ui.GamingHeatSessionState
 import com.frostcore.fantemp.ui.components.NeonBackground
 import com.frostcore.fantemp.ui.components.NeonBottomBar
-import com.frostcore.fantemp.ui.components.resolveScreenBackground
 import com.frostcore.fantemp.ui.screens.AppManagerScreen
 import com.frostcore.fantemp.ui.screens.BatterySaverScreen
 import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
@@ -128,6 +129,7 @@ class ScreenShotsTest {
         alertThresholdC = 42f,
         themeMode = "neon_dark",
         backgroundStyle = "auto",
+        reduceMotion = false,
         streakCount = 5
     )
 
@@ -143,19 +145,26 @@ class ScreenShotsTest {
 
     private fun capture(name: String, route: String, content: @Composable () -> Unit) {
         val outDirPath = System.getProperty("fantemp.shots").orEmpty()
-        val bgRes = resolveScreenBackground(route, "auto")
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             FanTempTheme {
-                NeonBackground(backgroundRes = bgRes) {
-                    Box(Modifier.fillMaxSize()) {
-                        content()
-                        Box(Modifier.align(Alignment.BottomCenter)) {
-                            NeonBottomBar(currentRoute = route, onNavigate = {})
+                NeonBackground(route = route, backgroundStyle = "auto") {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        bottomBar = { NeonBottomBar(currentRoute = route, onNavigate = {}) }
+                    ) { innerPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = innerPadding.calculateBottomPadding())
+                        ) {
+                            content()
                         }
                     }
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(1500L)
         rule.waitForIdle()
         if (outDirPath.isNotBlank()) {
             val outDir = File(outDirPath).apply { mkdirs() }
@@ -199,6 +208,6 @@ class ScreenShotsTest {
     }
 
     @Test fun shot09_gaming_heat() = capture("09_gaming_heat.png", "gaming_heat") {
-        GameBoosterScreen(sampleState, sampleSettings, {}, {}, {})
+        GameBoosterScreen(sampleState, sampleSettings, {}, {}, {}, {})
     }
 }

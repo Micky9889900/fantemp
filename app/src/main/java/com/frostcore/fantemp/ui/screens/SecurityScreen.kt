@@ -6,7 +6,6 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,10 +20,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +33,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.frostcore.fantemp.R
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.ui.DashboardUiState
-import com.frostcore.fantemp.ui.components.AssetIconBadge
+import com.frostcore.fantemp.ui.animations.StaggeredEntrance
 import com.frostcore.fantemp.ui.components.NeonGlassCard
-import com.frostcore.fantemp.ui.components.ToolTopBar
+import com.frostcore.fantemp.ui.components.NeonIconTile
+import com.frostcore.fantemp.ui.components.NeonIconType
+import com.frostcore.fantemp.ui.components.ScreenHeader
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,32 +47,53 @@ import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 fun SecurityScreen(
     uiState: DashboardUiState,
     onLoadSecurity: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
     val ctx = LocalContext.current
-    val sec = uiState.security
+    val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { onLoadSecurity() }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex * 240f + listState.firstVisibleItemScrollOffset }
+            .collect { onScrollOffsetChange(it) }
+    }
 
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        ToolTopBar(
-            title = "Security Check",
-            subtitle = "Permission & install source audit",
-            onBack = onBack
-        )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
+    val sec = uiState.security
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            ScreenHeader(
+                title = "Security Check",
+                subtitle = "Permission & install source audit",
+                iconType = NeonIconType.SECURITY,
+                onBack = onBack
+            )
+        }
+
+        item {
+            StaggeredEntrance(index = 0) {
                 NeonGlassCard(borderStart = p.statusWarm, borderEnd = p.neonPurple) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AssetIconBadge(R.drawable.ic_info, "Not an antivirus", size = 38.dp)
-                        Spacer(Modifier.width(10.dp))
+                        NeonIconTile(
+                            type = NeonIconType.INFO,
+                            size = 42.dp,
+                            cornerRadius = 12.dp,
+                            accentStart = p.statusWarm,
+                            accentEnd = p.neonCyan
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("Not an antivirus", color = p.statusWarm, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Not an antivirus", color = p.statusWarm, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 "This tool reviews Android permissions granted to launcher apps and unknown-source install access. It does not scan for viruses or malware.",
                                 color = p.textSecondary,
@@ -80,23 +103,34 @@ fun SecurityScreen(
                     }
                 }
             }
+        }
 
+        if (sec == null) {
             item {
-                NeonGlassCard(borderStart = p.neonCyan, borderEnd = p.neonPurple) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AssetIconBadge(R.drawable.ic_shield, "Unknown Sources", size = 38.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("Install Unknown Apps (FanTemp)", color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text(
-                                when (sec.canInstallUnknownSources) {
-                                    true -> "Allowed — review in Android settings"
-                                    false -> "Not allowed (recommended)"
-                                    null -> "Check in Android Security settings"
-                                },
-                                color = if (sec.canInstallUnknownSources == true) p.statusWarm else p.statusNormal,
-                                fontSize = 12.sp
+                NeonGlassCard {
+                    Text("Checking installed launcher app permissions...", color = p.textSecondary, fontSize = 14.sp)
+                }
+            }
+        } else {
+            item {
+                StaggeredEntrance(index = 1) {
+                    NeonGlassCard(borderStart = p.statusNormal, borderEnd = p.neonCyan) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NeonIconTile(
+                                type = NeonIconType.SECURITY,
+                                size = 42.dp,
+                                cornerRadius = 12.dp
                             )
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("Install Unknown Apps (FanTemp)", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = if (sec.canInstallUnknownSources == true) "Allowed" else "Not allowed (recommended)",
+                                    color = if (sec.canInstallUnknownSources == true) p.statusWarm else p.statusNormal,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -104,7 +138,7 @@ fun SecurityScreen(
 
             item {
                 Text(
-                    "Apps with Sensitive Permissions (${sec.sensitiveApps.size} of ${sec.scannedCount} checked)",
+                    text = "Apps with Sensitive Permissions (${sec.sensitiveApps.size} of ${sec.scannedCount} checked)",
                     color = p.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -115,8 +149,8 @@ fun SecurityScreen(
                 item {
                     NeonGlassCard {
                         Text(
-                            "No launcher apps currently hold granted sensitive permissions (Camera, Microphone, Location, Contacts, SMS, Overlay).",
-                            color = p.textSecondary,
+                            "No launcher apps with granted camera, microphone, location, contacts, or SMS permissions found.",
+                            color = p.statusNormal,
                             fontSize = 13.sp
                         )
                     }
@@ -124,11 +158,15 @@ fun SecurityScreen(
             } else {
                 items(sec.sensitiveApps, key = { it.packageName }) { item ->
                     NeonGlassCard(
+                        cornerRadius = 18.dp,
                         onClick = {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.parse("package:${item.packageName}")
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:${item.packageName}")
+                                    }
+                                )
                             }
-                            runCatching { ctx.startActivity(intent) }
                         }
                     ) {
                         Text(item.label, color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -139,22 +177,23 @@ fun SecurityScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             item.sensitivePermissions.forEach { perm ->
-                                Box(
+                                Text(
+                                    text = perm,
+                                    color = p.textPrimary,
+                                    fontSize = 11.sp,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(p.neonPurple.copy(alpha = 0.22f))
-                                        .border(1.dp, p.neonPurple.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(perm, color = p.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                                }
+                                        .border(1.dp, p.neonPurple.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
                 }
             }
-
-            item { NeonNativeAdCard() }
         }
+
+        item { NeonNativeAdCard() }
     }
 }

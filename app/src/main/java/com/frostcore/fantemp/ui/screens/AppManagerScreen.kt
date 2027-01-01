@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -30,32 +31,40 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.frostcore.fantemp.R
 import com.frostcore.fantemp.domain.formatBytes
 import com.frostcore.fantemp.ui.DashboardUiState
-import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.NeonGlassCard
-import com.frostcore.fantemp.ui.components.ToolTopBar
+import com.frostcore.fantemp.ui.components.NeonIconTile
+import com.frostcore.fantemp.ui.components.NeonIconType
+import com.frostcore.fantemp.ui.components.ScreenHeader
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 
 @Composable
 fun AppManagerScreen(
     uiState: DashboardUiState,
     onLoadApps: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
     val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { onLoadApps() }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex * 240f + listState.firstVisibleItemScrollOffset }
+            .collect { onScrollOffsetChange(it) }
+    }
 
     val filtered = remember(uiState.apps, query) {
         if (query.isBlank()) uiState.apps
@@ -64,50 +73,71 @@ fun AppManagerScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        ToolTopBar(
-            title = "App Manager",
-            subtitle = "${uiState.apps.size} launcher apps found",
-            onBack = onBack
-        )
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Search installed apps...", color = p.textSecondary) },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.neonCyan,
-                unfocusedBorderColor = p.borderPurple.copy(alpha = 0.5f),
-                focusedTextColor = p.textPrimary,
-                unfocusedTextColor = p.textPrimary
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        )
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            ScreenHeader(
+                title = "App Manager",
+                subtitle = "${uiState.apps.size} launcher apps found",
+                iconType = NeonIconType.APPS,
+                onBack = onBack
+            )
+        }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search installed apps...", color = p.textSecondary) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = p.neonCyan,
+                    unfocusedBorderColor = p.borderPurple.copy(alpha = 0.5f),
+                    focusedTextColor = p.textPrimary,
+                    unfocusedTextColor = p.textPrimary,
+                    focusedContainerColor = Color(0x880B1330),
+                    unfocusedContainerColor = Color(0x660B1330)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (!uiState.appsLoaded) {
+            item {
+                NeonGlassCard {
+                    Text("Loading launcher apps...", color = p.textSecondary, fontSize = 14.sp)
+                }
+            }
+        } else if (filtered.isEmpty()) {
+            item {
+                NeonGlassCard {
+                    Text("No matching apps found.", color = p.textSecondary, fontSize = 14.sp)
+                }
+            }
+        } else {
             items(filtered, key = { it.packageName }) { app ->
-                NeonGlassCard(
-                    onClick = {
-                        val infoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.parse("package:${app.packageName}")
-                        }
-                        runCatching { ctx.startActivity(infoIntent) }
-                    }
-                ) {
+                NeonGlassCard(cornerRadius = 18.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AssetIconBadge(R.drawable.ic_folder, app.label, size = 40.dp)
+                        NeonIconTile(
+                            type = NeonIconType.APPS,
+                            contentDescription = app.label,
+                            size = 42.dp,
+                            cornerRadius = 12.dp
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                app.label,
+                                text = app.label,
                                 color = p.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
@@ -115,30 +145,32 @@ fun AppManagerScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "v${app.versionName}" + (app.apkSizeBytes?.let { " · APK ${formatBytes(it)}" }.orEmpty()),
+                                text = "v${app.versionName} · APK ${formatBytes(app.apkSizeBytes ?: 0L)}",
                                 color = p.textSecondary,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                fontSize = 12.sp
                             )
                         }
                         IconButton(onClick = {
-                            val infoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.parse("package:${app.packageName}")
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:${app.packageName}")
+                                    }
+                                )
                             }
-                            runCatching { ctx.startActivity(infoIntent) }
                         }) {
                             Icon(Icons.Rounded.Info, contentDescription = "App Info", tint = p.neonCyan)
                         }
-                        if (!app.isSystemApp) {
-                            IconButton(onClick = {
-                                val delIntent = Intent(Intent.ACTION_DELETE).apply {
-                                    data = Uri.parse("package:${app.packageName}")
-                                }
-                                runCatching { ctx.startActivity(delIntent) }
-                            }) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Uninstall", tint = p.neonPink)
+                        IconButton(onClick = {
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(Intent.ACTION_DELETE).apply {
+                                        data = Uri.parse("package:${app.packageName}")
+                                    }
+                                )
                             }
+                        }) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Uninstall", tint = p.neonPink)
                         }
                     }
                 }

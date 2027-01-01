@@ -7,14 +7,25 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,7 +36,6 @@ import com.frostcore.fantemp.ads.AnchoredBannerAd
 import com.frostcore.fantemp.ui.FanTempViewModel
 import com.frostcore.fantemp.ui.components.NeonBackground
 import com.frostcore.fantemp.ui.components.NeonBottomBar
-import com.frostcore.fantemp.ui.components.resolveScreenBackground
 import com.frostcore.fantemp.ui.screens.AppManagerScreen
 import com.frostcore.fantemp.ui.screens.BatterySaverScreen
 import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
@@ -37,6 +47,7 @@ import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
 import com.frostcore.fantemp.ui.screens.ToolsHubScreen
 import com.frostcore.fantemp.ui.theme.FanTempTheme
+import com.frostcore.fantemp.ui.theme.LocalReduceMotion
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FanTempViewModel by viewModels()
@@ -49,7 +60,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by viewModel.settings.collectAsState()
-            FanTempTheme(themeMode = settings.themeMode) {
+            FanTempTheme(
+                themeMode = settings.themeMode,
+                reduceMotionPref = settings.reduceMotion
+            ) {
                 FanTempRoot(viewModel = viewModel)
             }
         }
@@ -81,6 +95,9 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
     val backEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backEntry?.destination?.route ?: "home"
     val activity = LocalContext.current as? Activity
+    val reduceMotion = LocalReduceMotion.current
+
+    var scrollOffsetPx by remember(currentRoute) { mutableFloatStateOf(0f) }
 
     val leaveToolBack: () -> Unit = {
         val popped = navController.popBackStack()
@@ -99,14 +116,59 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
         BackHandler(onBack = leaveToolBack)
     }
 
-    val bgRes = resolveScreenBackground(currentRoute, settings.backgroundStyle)
-
-    NeonBackground(backgroundRes = bgRes) {
-        Box(modifier = Modifier.fillMaxSize()) {
+    NeonBackground(
+        route = currentRoute,
+        backgroundStyle = settings.backgroundStyle,
+        scrollOffsetPx = { scrollOffsetPx }
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                Column {
+                    if (currentRoute in MAIN_BANNER_ROUTES) {
+                        AnchoredBannerAd()
+                    }
+                    NeonBottomBar(
+                        currentRoute = currentRoute,
+                        onNavigate = { target ->
+                            if (target != currentRoute) {
+                                val leavingTool = currentRoute in TOOL_ROUTES
+                                navController.navigate(target) {
+                                    popUpTo("home") { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                                if (leavingTool && target !in TOOL_ROUTES && activity != null) {
+                                    AdManager.maybeShowInterstitialOnLeaveTool(activity)
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        ) { innerPadding ->
             NavHost(
                 navController = navController,
                 startDestination = "home",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                enterTransition = {
+                    if (reduceMotion) EnterTransition.None
+                    else fadeIn(tween(240)) + slideInHorizontally(tween(260)) { it / 10 }
+                },
+                exitTransition = {
+                    if (reduceMotion) ExitTransition.None
+                    else fadeOut(tween(180)) + slideOutHorizontally(tween(220)) { -it / 12 }
+                },
+                popEnterTransition = {
+                    if (reduceMotion) EnterTransition.None
+                    else fadeIn(tween(240)) + slideInHorizontally(tween(260)) { -it / 10 }
+                },
+                popExitTransition = {
+                    if (reduceMotion) ExitTransition.None
+                    else fadeOut(tween(180)) + slideOutHorizontally(tween(220)) { it / 12 }
+                }
             ) {
                 composable("home") {
                     HomeScreen(
@@ -116,13 +178,17 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onCheckTemperature = { viewModel.runCheckTemperature() },
                         onOpenRoute = { route ->
                             navController.navigate(route) { launchSingleTop = true }
-                        }
+                        },
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("tools") {
-                    ToolsHubScreen(onOpenRoute = { route ->
-                        navController.navigate(route) { launchSingleTop = true }
-                    })
+                    ToolsHubScreen(
+                        onOpenRoute = { route ->
+                            navController.navigate(route) { launchSingleTop = true }
+                        },
+                        onScrollOffsetChange = { scrollOffsetPx = it }
+                    )
                 }
                 composable("temperature") {
                     CoolerScreen(
@@ -133,21 +199,31 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onSetAlertEnabled = { viewModel.setAlertEnabled(it) },
                         onSetAlertThresholdC = { viewModel.setAlertThresholdC(it) },
                         onUnlock24h = { viewModel.unlock24hHistory() },
-                        onBack = leaveToolBack
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("battery") {
                     BatterySaverScreen(
                         uiState = uiState,
                         settings = settings,
-                        onBack = leaveToolBack
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("cpu_ram") {
-                    CPUMonitorScreen(uiState = uiState, onBack = leaveToolBack)
+                    CPUMonitorScreen(
+                        uiState = uiState,
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
+                    )
                 }
                 composable("storage") {
-                    JunkCleanerScreen(uiState = uiState, onBack = leaveToolBack)
+                    JunkCleanerScreen(
+                        uiState = uiState,
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
+                    )
                 }
                 composable("gaming_heat") {
                     GameBoosterScreen(
@@ -155,21 +231,25 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         settings = settings,
                         onToggleSession = { viewModel.toggleGamingSession() },
                         onResetSession = { viewModel.resetGamingSession() },
-                        onBack = leaveToolBack
+                        onSetVibrateOnThreshold = { viewModel.setGamingVibrateOnThreshold(it) },
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("apps") {
                     AppManagerScreen(
                         uiState = uiState,
                         onLoadApps = { viewModel.loadAppsIfNeeded() },
-                        onBack = leaveToolBack
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("security") {
                     SecurityScreen(
                         uiState = uiState,
                         onLoadSecurity = { viewModel.loadSecurityIfNeeded() },
-                        onBack = leaveToolBack
+                        onBack = leaveToolBack,
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
                 composable("settings") {
@@ -179,31 +259,11 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onSetAlertEnabled = { viewModel.setAlertEnabled(it) },
                         onSetAlertThresholdC = { viewModel.setAlertThresholdC(it) },
                         onSetThemeMode = { viewModel.setThemeMode(it) },
-                        onSetBackgroundStyle = { viewModel.setBackgroundStyle(it) }
+                        onSetBackgroundStyle = { viewModel.setBackgroundStyle(it) },
+                        onSetReduceMotion = { viewModel.setReduceMotion(it) },
+                        onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
-            }
-
-            Column(modifier = Modifier.align(Alignment.BottomCenter)) {
-                if (currentRoute in MAIN_BANNER_ROUTES) {
-                    AnchoredBannerAd()
-                }
-                NeonBottomBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { target ->
-                        if (target != currentRoute) {
-                            val leavingTool = currentRoute in TOOL_ROUTES
-                            navController.navigate(target) {
-                                popUpTo("home") { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                            if (leavingTool && target !in TOOL_ROUTES && activity != null) {
-                                AdManager.maybeShowInterstitialOnLeaveTool(activity)
-                            }
-                        }
-                    }
-                )
             }
         }
     }
