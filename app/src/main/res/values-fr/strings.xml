@@ -16,4 +16,9 @@
     <string name="charging_screen">Écran de charge</string>
     <string name="wallpapers_title">Fonds d\'écran 3D &amp; IA</string>
     <string name="watch_ad_unlock">Regarder une pub pour débloquer</string>
+    <string name="nav_wallpapers">Fonds</string>
+    <string name="home_wallpaper_counts">%1$d fonds d’écran · %2$d animés 3D</string>
+    <string name="home_wallpaper_explore">Explorer</string>
+    <string name="tools_settings">Paramètres</string>
+    <string name="tools_settings_subtitle">Unités, alertes, animations, thèmes et confidentialité</string>
 </resources>

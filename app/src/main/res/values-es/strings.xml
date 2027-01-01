@@ -16,4 +16,9 @@
     <string name="charging_screen">Pantalla de carga</string>
     <string name="wallpapers_title">Fondos 3D e IA</string>
     <string name="watch_ad_unlock">Ver anuncio para desbloquear</string>
+    <string name="nav_wallpapers">Fondos</string>
+    <string name="home_wallpaper_counts">%1$d fondos · %2$d animados en 3D</string>
+    <string name="home_wallpaper_explore">Explorar</string>
+    <string name="tools_settings">Ajustes</string>
+    <string name="tools_settings_subtitle">Unidades, alertas, movimiento, temas y privacidad</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.*
 import com.frostcore.fantemp.data.TempSampleEntity
 import com.frostcore.fantemp.data.UserSettings
 import com.frostcore.fantemp.domain.BatterySnapshot
@@ -231,5 +232,54 @@ class ScreenShotsTest {
     @Config(qualifiers = "ar-ldrtl-w380dp-h680dp-xhdpi")
     fun shot12_home_ar_rtl() = capture("12_home_ar_rtl.png", "home") {
         HomeScreen(sampleState, sampleSettings, sampleHistory, {}, {})
+    }
+
+    @Test
+    fun wallpaperEntryPointsOpenGalleryAndThumbnailsScroll() {
+        val routes = mutableListOf<String>()
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            FanTempTheme {
+                Scaffold(
+                    bottomBar = { NeonBottomBar(currentRoute = "home", onNavigate = { routes.add(it) }) }
+                ) { padding ->
+                    Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+                        HomeScreen(sampleState, sampleSettings, sampleHistory, {}, { routes.add(it) })
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1500L)
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription("3D & AI Wallpapers").performTouchInput { click() }
+        rule.onNodeWithText("Explore", useUnmergedTree = true).performTouchInput { click() }
+        val thumb = rule.onNodeWithContentDescription("RGB Battlestation", useUnmergedTree = true)
+        thumb.performTouchInput { click() }
+        rule.onNodeWithText("81 wallpapers · 5 Live 3D", useUnmergedTree = true).performTouchInput { click() }
+
+        val before = thumb.fetchSemanticsNode().positionInRoot.x
+        rule.mainClock.advanceTimeBy(3000L)
+        rule.waitForIdle()
+        val after = thumb.fetchSemanticsNode().positionInRoot.x
+        org.junit.Assert.assertTrue("Wallpaper strip should auto-scroll", after < before)
+
+        rule.onNodeWithContentDescription("Wallpapers").performTouchInput { click() }
+        rule.onAllNodesWithText("More").assertCountEquals(0)
+        org.junit.Assert.assertEquals(List(5) { "wallpapers" }, routes)
+    }
+
+    @Test
+    fun toolsProvidesAccessToSettings() {
+        val routes = mutableListOf<String>()
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            FanTempTheme {
+                com.frostcore.fantemp.ui.screens.ToolsHubScreen(onOpenRoute = { routes.add(it) })
+            }
+        }
+        rule.mainClock.advanceTimeBy(1500L)
+        rule.onNodeWithText("Settings", useUnmergedTree = true).performTouchInput { click() }
+        org.junit.Assert.assertEquals(listOf("settings"), routes)
     }
 }

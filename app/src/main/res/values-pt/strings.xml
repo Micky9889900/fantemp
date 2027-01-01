@@ -16,4 +16,9 @@
     <string name="charging_screen">Tela de carregamento</string>
     <string name="wallpapers_title">Papéis de Parede 3D e IA</string>
     <string name="watch_ad_unlock">Assistir anúncio para desbloquear</string>
+    <string name="nav_wallpapers">Fundos</string>
+    <string name="home_wallpaper_counts">%1$d fundos · %2$d animados em 3D</string>
+    <string name="home_wallpaper_explore">Explorar</string>
+    <string name="tools_settings">Definições</string>
+    <string name="tools_settings_subtitle">Unidades, alertas, movimento, temas e privacidade</string>
 </resources>

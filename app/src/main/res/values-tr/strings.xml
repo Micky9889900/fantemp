@@ -16,4 +16,9 @@
     <string name="charging_screen">Şarj Ekranı</string>
     <string name="wallpapers_title">3D ve YZ Duvar Kağıtları</string>
     <string name="watch_ad_unlock">Kilidi açmak için reklam izle</string>
+    <string name="nav_wallpapers">Arka Planlar</string>
+    <string name="home_wallpaper_counts">%1$d duvar kâğıdı · %2$d Canlı 3D</string>
+    <string name="home_wallpaper_explore">Keşfet</string>
+    <string name="tools_settings">Ayarlar</string>
+    <string name="tools_settings_subtitle">Birimler, uyarılar, hareket, temalar ve gizlilik</string>
 </resources>

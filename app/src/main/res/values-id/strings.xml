@@ -16,4 +16,9 @@
     <string name="charging_screen">Layar Pengisian</string>
     <string name="wallpapers_title">Wallpaper 3D &amp; AI</string>
     <string name="watch_ad_unlock">Tonton iklan untuk membuka</string>
+    <string name="nav_wallpapers">Wallpaper</string>
+    <string name="home_wallpaper_counts">%1$d wallpaper · %2$d Live 3D</string>
+    <string name="home_wallpaper_explore">Jelajahi</string>
+    <string name="tools_settings">Pengaturan</string>
+    <string name="tools_settings_subtitle">Satuan, peringatan, gerakan, tema, dan privasi</string>
 </resources>

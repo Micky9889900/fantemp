@@ -16,4 +16,9 @@
     <string name="charging_screen">Charging Screen</string>
     <string name="wallpapers_title">3D &amp; AI Wallpapers</string>
     <string name="watch_ad_unlock">Watch ad to unlock</string>
+    <string name="nav_wallpapers">Wallpapers</string>
+    <string name="home_wallpaper_counts">%1$d wallpapers · %2$d Live 3D</string>
+    <string name="home_wallpaper_explore">Explore</string>
+    <string name="tools_settings">Settings</string>
+    <string name="tools_settings_subtitle">Units, alerts, motion, themes, and privacy</string>
 </resources>

@@ -16,4 +16,9 @@
     <string name="charging_screen">चार्जिंग स्क्रीन</string>
     <string name="wallpapers_title">3D और AI वॉलपेपर</string>
     <string name="watch_ad_unlock">अनलॉक करने के लिए विज्ञापन देखें</string>
+    <string name="nav_wallpapers">वॉलपेपर</string>
+    <string name="home_wallpaper_counts">%1$d वॉलपेपर · %2$d लाइव 3D</string>
+    <string name="home_wallpaper_explore">देखें</string>
+    <string name="tools_settings">सेटिंग्स</string>
+    <string name="tools_settings_subtitle">इकाइयाँ, अलर्ट, एनिमेशन, थीम और गोपनीयता</string>
 </resources>

@@ -42,7 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Home
@@ -909,7 +909,7 @@ fun NeonBottomBar(
             MockupNavItem(
                 label = "Tools",
                 icon = Icons.Rounded.Build,
-                selected = currentRoute == "tools" || currentRoute in setOf("battery", "cpu_ram", "storage", "apps", "security", "gaming_heat"),
+                selected = currentRoute == "tools" || currentRoute in setOf("battery", "cpu_ram", "storage", "apps", "security", "gaming_heat", "settings"),
                 onClick = { onNavigate("tools") },
                 modifier = Modifier.weight(1f)
             )
@@ -922,10 +922,10 @@ fun NeonBottomBar(
                 modifier = Modifier.weight(1f)
             )
             MockupNavItem(
-                label = "More",
-                icon = Icons.Rounded.MoreHoriz,
-                selected = currentRoute == "settings",
-                onClick = { onNavigate("settings") },
+                label = androidx.compose.ui.res.stringResource(R.string.nav_wallpapers),
+                icon = Icons.Rounded.Wallpaper,
+                selected = currentRoute == "wallpapers",
+                onClick = { onNavigate("wallpapers") },
                 modifier = Modifier.weight(1f)
             )
         }

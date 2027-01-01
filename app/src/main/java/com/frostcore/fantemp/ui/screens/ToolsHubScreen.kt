@@ -49,6 +49,7 @@ fun ToolsHubScreen(
     }
 
     val tools = listOf(
+        ToolTile("settings", androidx.compose.ui.res.stringResource(com.frostcore.fantemp.R.string.tools_settings), androidx.compose.ui.res.stringResource(com.frostcore.fantemp.R.string.tools_settings_subtitle), NeonIconType.SETTINGS),
         ToolTile("wallpapers", "3D & AI Wallpapers", "81 cyber & 3D wallpapers + 5 Live 3D · 8 free", NeonIconType.GAMING),
         ToolTile("temperature", "Temperature Monitor", "Live sensors, 1h/6h/24h history & alerts", NeonIconType.TEMPERATURE),
         ToolTile("battery", "Battery Monitor", "Health, voltage, temperature & charging state", NeonIconType.BATTERY),

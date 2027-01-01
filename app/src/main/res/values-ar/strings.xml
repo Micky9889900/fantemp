@@ -16,4 +16,9 @@
     <string name="charging_screen">شاشة الشحن</string>
     <string name="wallpapers_title">خلفيات 3D وذكاء اصطناعي</string>
     <string name="watch_ad_unlock">شاهد إعلاناً للفتح</string>
+    <string name="nav_wallpapers">الخلفيات</string>
+    <string name="home_wallpaper_counts">%1$d خلفية · %2$d خلفيات ثلاثية الأبعاد متحركة</string>
+    <string name="home_wallpaper_explore">استكشاف</string>
+    <string name="tools_settings">الإعدادات</string>
+    <string name="tools_settings_subtitle">الوحدات والتنبيهات والحركة والسمات والخصوصية</string>
 </resources>

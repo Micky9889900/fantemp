@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
@@ -102,6 +103,8 @@ import com.frostcore.fantemp.ui.components.MockupPillButton
 import com.frostcore.fantemp.ui.components.NeonRingGauge
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 import com.frostcore.fantemp.ui.theme.LocalReduceMotion
+import com.frostcore.fantemp.ui.components.HomeWallpaperHeaderButton
+import com.frostcore.fantemp.ui.components.HomeWallpaperCard
 import java.util.Locale
 import kotlin.math.abs
 
@@ -227,7 +230,7 @@ private fun TabletLeftSidebar(
                 Triple("CPU Monitor", Icons.Rounded.Memory, "cpu_ram"),
                 Triple("App Manager", Icons.Rounded.Apps, "apps"),
                 Triple("Gaming Heat", Icons.Rounded.SportsEsports, "gaming_heat"),
-                Triple("3D Wallpapers", Icons.Rounded.EmojiEvents, "wallpapers"),
+                Triple("3D Wallpapers", Icons.Rounded.Wallpaper, "wallpapers"),
                 Triple("Maze Journey", Icons.Rounded.Route, "reports"),
                 Triple("Tools", Icons.Rounded.Build, "tools"),
                 Triple("Settings", Icons.Rounded.Settings, "settings")
@@ -366,9 +369,13 @@ private fun HomeBentoScrollContent(
                 settings = settings,
                 nextNodeTitle = nextNode?.title,
                 onOpenJourney = { onOpenRoute("reports") },
-                onNextStepClick = { onOpenRoute(nextNode?.actionRoute ?: "reports") }
+                onNextStepClick = { onOpenRoute(nextNode?.actionRoute ?: "reports") },
+                onOpenWallpapers = { onOpenRoute("wallpapers") }
             )
         }
+
+        // First full-width dashboard card, directly below the Maze chip
+        HomeWallpaperCard(settings = settings, onClick = { onOpenRoute("wallpapers") })
 
         // Celebration overlay toast when streak milestone / badge / level-up occurs (zero ads)
         uiState.celebration?.let { event ->
@@ -571,39 +578,6 @@ private fun HomeBentoScrollContent(
             }
         }
 
-        // 3D & AI Wallpapers Gallery quick banner
-        StaggeredEntrance(index = 4) {
-            DashboardGlowCard(
-                modifier = Modifier.fillMaxWidth(),
-                borderColors = listOf(Color(0xFF00E5FF), Color(0xFFFF2EA6)),
-                innerGlowColor = Color(0xFFFF2EA6),
-                innerGlowCenter = Offset(0.85f, 0.45f),
-                innerGlowAlpha = 0.24f,
-                contentPadding = 12.dp,
-                onClick = { onOpenRoute("wallpapers") }
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("3D & AI Cyber Wallpapers", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("81 vertical 1080×1920 + 5 Live 3D · 8 free, rest unlock with 1 ad", color = Color(0xFFB8CEFF), fontSize = 10.sp)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    MockupPillButton(
-                        text = "Browse",
-                        showChevron = true,
-                        onClick = { onOpenRoute("wallpapers") },
-                        height = 28.dp,
-                        fontSize = 10.sp,
-                        modifier = Modifier.width(84.dp)
-                    )
-                }
-            }
-        }
-
         // Weekly Heat Report summary card with Share PNG button
         StaggeredEntrance(index = 4) {
             DashboardGlowCard(
@@ -671,7 +645,8 @@ private fun PhoneTopHeader(
     settings: UserSettings,
     nextNodeTitle: String?,
     onOpenJourney: () -> Unit,
-    onNextStepClick: () -> Unit
+    onNextStepClick: () -> Unit,
+    onOpenWallpapers: () -> Unit
 ) {
     val reduceMotion = LocalReduceMotion.current
     val infinite = rememberInfiniteTransition(label = "flame")
@@ -736,6 +711,7 @@ private fun PhoneTopHeader(
                     fontWeight = FontWeight.ExtraBold
                 )
             }
+            HomeWallpaperHeaderButton(onClick = onOpenWallpapers)
         }
 
         // Clear loop "Next step" neon chip pointing to next Maze Journey node
