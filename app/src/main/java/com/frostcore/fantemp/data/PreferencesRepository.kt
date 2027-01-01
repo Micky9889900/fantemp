@@ -1,0 +1,102 @@
+package com.frostcore.fantemp.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "fantemp_prefs")
+
+data class UserSettings(
+    val useFahrenheit: Boolean = false,
+    val alertEnabled: Boolean = false,
+    val alertThresholdC: Float = 42f,
+    val themeMode: String = "neon_dark",
+    val streakCount: Int = 1,
+    val lastCheckEpochDay: Long = 0L,
+    val unlocked24hUntilMs: Long = 0L,
+    val lastTempC: Float? = null,
+    val lastAlertSentMs: Long = 0L
+)
+
+class PreferencesRepository(private val context: Context) {
+    private object Keys {
+        val USE_FAHRENHEIT = booleanPreferencesKey("use_fahrenheit")
+        val ALERT_ENABLED = booleanPreferencesKey("alert_enabled")
+        val ALERT_THRESHOLD_C = floatPreferencesKey("alert_threshold_c")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val STREAK_COUNT = intPreferencesKey("streak_count")
+        val LAST_CHECK_EPOCH_DAY = longPreferencesKey("last_check_epoch_day")
+        val UNLOCKED_24H_UNTIL_MS = longPreferencesKey("unlocked_24h_until_ms")
+        val LAST_TEMP_C = floatPreferencesKey("last_temp_c")
+        val HAS_LAST_TEMP = booleanPreferencesKey("has_last_temp")
+        val LAST_ALERT_SENT_MS = longPreferencesKey("last_alert_sent_ms")
+    }
+
+    val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { p ->
+        UserSettings(
+            useFahrenheit = p[Keys.USE_FAHRENHEIT] ?: false,
+            alertEnabled = p[Keys.ALERT_ENABLED] ?: false,
+            alertThresholdC = p[Keys.ALERT_THRESHOLD_C] ?: 42f,
+            themeMode = p[Keys.THEME_MODE] ?: "neon_dark",
+            streakCount = p[Keys.STREAK_COUNT] ?: 1,
+            lastCheckEpochDay = p[Keys.LAST_CHECK_EPOCH_DAY] ?: 0L,
+            unlocked24hUntilMs = p[Keys.UNLOCKED_24H_UNTIL_MS] ?: 0L,
+            lastTempC = if (p[Keys.HAS_LAST_TEMP] == true) p[Keys.LAST_TEMP_C] else null,
+            lastAlertSentMs = p[Keys.LAST_ALERT_SENT_MS] ?: 0L
+        )
+    }
+
+    suspend fun current(): UserSettings = settingsFlow.first()
+
+    suspend fun setUseFahrenheit(value: Boolean) {
+        context.dataStore.edit { it[Keys.USE_FAHRENHEIT] = value }
+    }
+
+    suspend fun setAlertEnabled(value: Boolean) {
+        context.dataStore.edit { it[Keys.ALERT_ENABLED] = value }
+    }
+
+    suspend fun setAlertThresholdC(value: Float) {
+        context.dataStore.edit { it[Keys.ALERT_THRESHOLD_C] = value.coerceIn(35f, 50f) }
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode }
+    }
+
+    suspend fun unlock24hHistory(durationMs: Long = 24L * 60L * 60L * 1000L) {
+        context.dataStore.edit { it[Keys.UNLOCKED_24H_UNTIL_MS] = System.currentTimeMillis() + durationMs }
+    }
+
+    suspend fun recordTemperatureCheck(tempC: Float) {
+        val today = LocalDate.now().toEpochDay()
+        context.dataStore.edit { p ->
+            val prevDay = p[Keys.LAST_CHECK_EPOCH_DAY] ?: 0L
+            val prevStreak = p[Keys.STREAK_COUNT] ?: 0
+            val newStreak = when {
+                prevDay == today -> maxOf(prevStreak, 1)
+                prevDay == today - 1L -> prevStreak + 1
+                else -> 1
+            }
+            p[Keys.STREAK_COUNT] = newStreak
+            p[Keys.LAST_CHECK_EPOCH_DAY] = today
+            p[Keys.LAST_TEMP_C] = tempC
+            p[Keys.HAS_LAST_TEMP] = true
+        }
+    }
+
+    suspend fun setLastAlertSentMs(ms: Long) {
+        context.dataStore.edit { it[Keys.LAST_ALERT_SENT_MS] = ms }
+    }
+}

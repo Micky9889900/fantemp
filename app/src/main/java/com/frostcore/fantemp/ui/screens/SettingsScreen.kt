@@ -1,0 +1,200 @@
+package com.frostcore.fantemp.ui.screens
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.frostcore.fantemp.BuildConfig
+import com.frostcore.fantemp.ads.AdManager
+import com.frostcore.fantemp.data.UserSettings
+import com.frostcore.fantemp.domain.formatTemp
+import com.frostcore.fantemp.ui.components.NeonGlassCard
+import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
+import kotlin.math.roundToInt
+
+private const val PRIVACY_URL = "https://micky9889900.github.io/fantemp-privacy.html"
+
+@Composable
+fun SettingsScreen(
+    settings: UserSettings,
+    onSetUseFahrenheit: (Boolean) -> Unit,
+    onSetAlertEnabled: (Boolean) -> Unit,
+    onSetAlertThresholdC: (Float) -> Unit,
+    onSetThemeMode: (String) -> Unit
+) {
+    val p = LocalFanTempPalette.current
+    val ctx = LocalContext.current
+    val activity = ctx as? Activity
+    val privacyRequired by AdManager.privacyOptionsRequired.collectAsState()
+
+    val notifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> onSetAlertEnabled(granted) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("Settings", color = p.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Units, alerts, appearance, and privacy", color = p.textSecondary, fontSize = 13.sp)
+        }
+
+        // Temperature Unit
+        item {
+            NeonGlassCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Temperature Unit", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(if (settings.useFahrenheit) "Fahrenheit (°F)" else "Celsius (°C)", color = p.textSecondary, fontSize = 12.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UnitChip("°C", !settings.useFahrenheit) { onSetUseFahrenheit(false) }
+                        UnitChip("°F", settings.useFahrenheit) { onSetUseFahrenheit(true) }
+                    }
+                }
+            }
+        }
+
+        // Alert Threshold
+        item {
+            NeonGlassCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Temperature Alert", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Alert above ${formatTemp(settings.alertThresholdC, settings.useFahrenheit)}",
+                            color = p.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Switch(
+                        checked = settings.alertEnabled,
+                        onCheckedChange = { enable ->
+                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                onSetAlertEnabled(enable)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Slider(
+                    value = settings.alertThresholdC,
+                    onValueChange = { onSetAlertThresholdC(it.roundToInt().toFloat()) },
+                    valueRange = 35f..50f,
+                    steps = 14,
+                    colors = SliderDefaults.colors(thumbColor = p.neonCyan, activeTrackColor = p.neonPurple)
+                )
+            }
+        }
+
+        // Theme
+        item {
+            NeonGlassCard {
+                Text("Theme", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    UnitChip("Neon Dark", settings.themeMode == "neon_dark") { onSetThemeMode("neon_dark") }
+                    UnitChip("Midnight Blue", settings.themeMode == "midnight_blue") { onSetThemeMode("midnight_blue") }
+                }
+            }
+        }
+
+        // Privacy & About
+        item {
+            NeonGlassCard {
+                Text("Privacy & About", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Privacy Policy →",
+                    color = p.neonCyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable {
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+                    }.padding(vertical = 6.dp)
+                )
+                if (privacyRequired && activity != null) {
+                    Text(
+                        "Manage Ad Consent Preferences →",
+                        color = p.neonPurple,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { AdManager.showPrivacyOptions(activity) }.padding(vertical = 6.dp)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("FanTemp: Phone Temperature v${BuildConfig.VERSION_NAME}", color = p.textSecondary, fontSize = 12.sp)
+                Text("Developer: FrostCore Labs", color = p.textSecondary, fontSize = 12.sp)
+                Text("Support: safespot.crashreports@gmail.com", color = p.textSecondary, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnitChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val p = LocalFanTempPalette.current
+    Text(
+        text = label,
+        color = if (selected) p.neonCyan else p.textSecondary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) p.neonCyan.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+            .border(1.dp, if (selected) p.neonCyan else Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+    )
+}
