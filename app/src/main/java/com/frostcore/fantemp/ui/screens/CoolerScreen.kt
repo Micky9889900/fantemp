@@ -55,6 +55,7 @@ import com.frostcore.fantemp.ads.AdManager
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.data.TempSampleEntity
 import com.frostcore.fantemp.data.UserSettings
+import com.frostcore.fantemp.domain.ReportShareHelper
 import com.frostcore.fantemp.domain.formatTemp
 import com.frostcore.fantemp.ui.DashboardUiState
 import com.frostcore.fantemp.ui.animations.AnimatedFanSwirlHero
@@ -76,10 +77,13 @@ fun CoolerScreen(
     uiState: DashboardUiState,
     settings: UserSettings,
     samples24h: List<TempSampleEntity>,
+    samples30d: List<TempSampleEntity> = samples24h,
     onCheckTemperature: () -> Unit,
     onSetAlertEnabled: (Boolean) -> Unit,
     onSetAlertThresholdC: (Float) -> Unit,
     onUnlock24h: () -> Unit,
+    onUnlock30d: () -> Unit = {},
+    onUnlockExport: () -> Unit = {},
     onBack: () -> Unit,
     onScrollOffsetChange: (Float) -> Unit = {}
 ) {
@@ -91,6 +95,8 @@ fun CoolerScreen(
 
     var selectedWindowHours by remember { mutableIntStateOf(1) }
     val is24hUnlocked = settings.unlocked24hUntilMs > System.currentTimeMillis()
+    val is30dUnlocked = settings.unlocked30dUntilMs > System.currentTimeMillis()
+    val isExportUnlocked = settings.unlockedExportUntilMs > System.currentTimeMillis()
 
     LaunchedEffect(uiState.checkGeneration) {
         if (uiState.checkGeneration > 0) {
@@ -227,6 +233,92 @@ fun CoolerScreen(
         // History Chart Card
         item {
             StaggeredEntrance(index = 1) {
+                // Real Android PowerManager Thermal Headroom / Throttling Risk
+                NeonGlassCard {
+                    val th = uiState.thermalHeadroom
+                    val riskColor = when (th.riskLabel) {
+                        "High" -> p.statusHot
+                        "Elevated", "Moderate" -> p.statusWarm
+                        else -> Color(0xFF28F0B4)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Throttling Risk", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = th.headroom?.let {
+                                    "Android Thermal Headroom: ${(it * 100f).roundToInt()}%"
+                                } ?: "System thermal status via Android PowerManager",
+                                color = p.textSecondary,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(riskColor.copy(alpha = 0.20f))
+                                .border(1.dp, riskColor, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(th.riskLabel, color = riskColor, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 2) {
+                // 30-Day History & CSV/PDF Report Export (opt-in rewarded unlock)
+                NeonGlassCard {
+                    Text("30-Day History & Export", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${samples30d.size} readings stored locally in the last 30 days",
+                        color = p.textSecondary,
+                        fontSize = 11.5.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GradientPillButton(
+                            text = if (is30dUnlocked || isExportUnlocked) "Export CSV" else "Watch ad · CSV",
+                            onClick = {
+                                if (is30dUnlocked || isExportUnlocked) {
+                                    ReportShareHelper.export30DayCsv(ctx, samples30d)
+                                } else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = {
+                                        onUnlock30d()
+                                        onUnlockExport()
+                                        ReportShareHelper.export30DayCsv(ctx, samples30d)
+                                    })
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        GradientPillButton(
+                            text = if (is30dUnlocked || isExportUnlocked) "Export PDF" else "Watch ad · PDF",
+                            onClick = {
+                                if (is30dUnlocked || isExportUnlocked) {
+                                    ReportShareHelper.export30DayPdf(ctx, samples30d, settings.useFahrenheit)
+                                } else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = {
+                                        onUnlock30d()
+                                        onUnlockExport()
+                                        ReportShareHelper.export30DayPdf(ctx, samples30d, settings.useFahrenheit)
+                                    })
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 3) {
                 NeonGlassCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FanTemp: Telefon Sıcaklığı</string>
+    <string name="launcher_name">FanTemp</string>
+    <string name="widget_label">FanTemp Sıcaklık</string>
+    <string name="qs_tile_label">Telefon Isısı</string>
+    <string name="lw_fan_desc">Canlı pil sıcaklığı ile dönen 3D fan duvar kağıdı</string>
+    <string name="lw_nebula_desc">Düşük pil tüketimli parçacık bulutsu canlı duvar kağıdı</string>
+    <string name="lw_circuit_desc">Isıya tepki veren neon devre labirenti duvar kağıdı</string>
+    <string name="lw_cryo_desc">Yüzen yarı saydam buz kristalleri canlı duvar kağıdı</string>
+    <string name="lw_amoled_desc">Tam siyah AMOLED termal nabız canlı duvar kağıdı</string>
+    <string name="tagline">Telefonunuzun ısısını anlık takip edin</string>
+    <string name="check_temp">Sıcaklığı Ölç</string>
+    <string name="throttling_risk">Isıl Kısma Riski</string>
+    <string name="floating_bubble">Yüzen Sıcaklık Balonu</string>
+    <string name="charging_screen">Şarj Ekranı</string>
+    <string name="wallpapers_title">3D ve YZ Duvar Kağıtları</string>
+    <string name="watch_ad_unlock">Kilidi açmak için reklam izle</string>
+</resources>

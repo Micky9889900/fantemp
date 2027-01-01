@@ -102,6 +102,7 @@ fun JourneyScreen(
     samples7d: List<TempSampleEntity>,
     onOpenRoute: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
+    onUnlockMysteryNode: (String, String?) -> Unit = { _, _ -> },
     onScrollChanged: (Float) -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
@@ -192,7 +193,8 @@ fun JourneyScreen(
             0 -> NeonCircuitMazeContent(
                 settings = settings,
                 onOpenRoute = onOpenRoute,
-                onApplyTheme = onApplyTheme
+                onApplyTheme = onApplyTheme,
+                onUnlockMysteryNode = onUnlockMysteryNode
             )
             1 -> BadgesAndXpContent(settings = settings)
             else -> WeeklyReportContent(
@@ -210,8 +212,10 @@ fun JourneyScreen(
 private fun NeonCircuitMazeContent(
     settings: UserSettings,
     onOpenRoute: (String) -> Unit,
-    onApplyTheme: (String) -> Unit
+    onApplyTheme: (String) -> Unit,
+    onUnlockMysteryNode: (String, String?) -> Unit = { _, _ -> }
 ) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     val reduceMotion = LocalReduceMotion.current
     val haptics = LocalHapticFeedback.current
     val infinite = rememberInfiniteTransition(label = "mazeEnergy")
@@ -270,12 +274,18 @@ private fun NeonCircuitMazeContent(
                     )
                     .clickable {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenRoute(selectedNode.actionRoute)
+                        if (selectedNode.isSideBranch && !selDone && activity != null) {
+                            com.frostcore.fantemp.ads.AdManager.showRewarded(activity, onEarned = {
+                                onUnlockMysteryNode(selectedNode.id, selectedNode.badgeId)
+                            })
+                        } else {
+                            onOpenRoute(selectedNode.actionRoute)
+                        }
                     }
                     .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
                 Text(
-                    text = if (selDone) "Done ✓" else "Go →",
+                    text = if (selDone) "Done ✓" else if (selectedNode.isSideBranch) "Watch ad" else "Go →",
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold

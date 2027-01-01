@@ -42,7 +42,22 @@ data class UserSettings(
     val coolStreakDays: Int = 0,
     val dailyReminderEnabled: Boolean = false,
     val dailyReminderHour: Int = 20,
-    val lastReminderEpochDay: Long = 0L
+    val lastReminderEpochDay: Long = 0L,
+    // v1.1.0 Wallpapers, Overlay, Charging Screen & 9 Opt-In Rewarded Placements
+    val unlockedWallpapers: Set<String> = emptySet(),
+    val unlockedThemes: Set<String> = setOf("circuit"),
+    val unlockedBubbleSkins: Set<String> = setOf("neon_cyan"),
+    val selectedBubbleSkin: String = "neon_cyan",
+    val unlockedWidgetStyles: Set<String> = setOf("classic_neon"),
+    val selectedWidgetStyle: String = "classic_neon",
+    val unlockedChargingStyles: Set<String> = setOf("neon_fan"),
+    val selectedChargingStyle: String = "neon_fan",
+    val doubleXpUntilMs: Long = 0L,
+    val unlocked30dUntilMs: Long = 0L,
+    val unlockedExportUntilMs: Long = 0L,
+    val streakFreezeCount: Int = 0,
+    val floatingBubbleEnabled: Boolean = false,
+    val chargingScreenEnabled: Boolean = false
 ) {
     val level: Int get() = 1 + (xp / 100)
     val levelProgress: Float get() = (xp % 100) / 100f
@@ -83,6 +98,20 @@ class PreferencesRepository(private val context: Context) {
         val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
         val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val LAST_REMINDER_DAY = longPreferencesKey("last_reminder_day")
+        val UNLOCKED_WALLPAPERS = stringSetPreferencesKey("unlocked_wallpapers")
+        val UNLOCKED_THEMES = stringSetPreferencesKey("unlocked_themes")
+        val UNLOCKED_BUBBLE_SKINS = stringSetPreferencesKey("unlocked_bubble_skins")
+        val SELECTED_BUBBLE_SKIN = stringPreferencesKey("selected_bubble_skin")
+        val UNLOCKED_WIDGET_STYLES = stringSetPreferencesKey("unlocked_widget_styles")
+        val SELECTED_WIDGET_STYLE = stringPreferencesKey("selected_widget_style")
+        val UNLOCKED_CHARGING_STYLES = stringSetPreferencesKey("unlocked_charging_styles")
+        val SELECTED_CHARGING_STYLE = stringPreferencesKey("selected_charging_style")
+        val DOUBLE_XP_UNTIL = longPreferencesKey("double_xp_until")
+        val UNLOCKED_30D_UNTIL = longPreferencesKey("unlocked_30d_until")
+        val UNLOCKED_EXPORT_UNTIL = longPreferencesKey("unlocked_export_until")
+        val STREAK_FREEZE_COUNT = intPreferencesKey("streak_freeze_count")
+        val FLOATING_BUBBLE_ENABLED = booleanPreferencesKey("floating_bubble_enabled")
+        val CHARGING_SCREEN_ENABLED = booleanPreferencesKey("charging_screen_enabled")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -109,7 +138,21 @@ class PreferencesRepository(private val context: Context) {
             coolStreakDays = p[Keys.COOL_STREAK_DAYS] ?: 0,
             dailyReminderEnabled = p[Keys.DAILY_REMINDER_ENABLED] ?: false,
             dailyReminderHour = p[Keys.DAILY_REMINDER_HOUR] ?: 20,
-            lastReminderEpochDay = p[Keys.LAST_REMINDER_DAY] ?: 0L
+            lastReminderEpochDay = p[Keys.LAST_REMINDER_DAY] ?: 0L,
+            unlockedWallpapers = p[Keys.UNLOCKED_WALLPAPERS] ?: emptySet(),
+            unlockedThemes = p[Keys.UNLOCKED_THEMES] ?: setOf("circuit"),
+            unlockedBubbleSkins = p[Keys.UNLOCKED_BUBBLE_SKINS] ?: setOf("neon_cyan"),
+            selectedBubbleSkin = p[Keys.SELECTED_BUBBLE_SKIN] ?: "neon_cyan",
+            unlockedWidgetStyles = p[Keys.UNLOCKED_WIDGET_STYLES] ?: setOf("classic_neon"),
+            selectedWidgetStyle = p[Keys.SELECTED_WIDGET_STYLE] ?: "classic_neon",
+            unlockedChargingStyles = p[Keys.UNLOCKED_CHARGING_STYLES] ?: setOf("neon_fan"),
+            selectedChargingStyle = p[Keys.SELECTED_CHARGING_STYLE] ?: "neon_fan",
+            doubleXpUntilMs = p[Keys.DOUBLE_XP_UNTIL] ?: 0L,
+            unlocked30dUntilMs = p[Keys.UNLOCKED_30D_UNTIL] ?: 0L,
+            unlockedExportUntilMs = p[Keys.UNLOCKED_EXPORT_UNTIL] ?: 0L,
+            streakFreezeCount = p[Keys.STREAK_FREEZE_COUNT] ?: 0,
+            floatingBubbleEnabled = p[Keys.FLOATING_BUBBLE_ENABLED] ?: false,
+            chargingScreenEnabled = p[Keys.CHARGING_SCREEN_ENABLED] ?: false
         )
     }
 
@@ -221,7 +264,8 @@ class PreferencesRepository(private val context: Context) {
                 earned += 30
                 p[Keys.UNLOCKED_BADGES] = badges
             }
-            val nextXp = oldXp + earned
+            val mult = if ((p[Keys.DOUBLE_XP_UNTIL] ?: 0L) > System.currentTimeMillis()) 2 else 1
+            val nextXp = oldXp + (earned * mult)
             p[Keys.XP] = nextXp
             newLevel = 1 + (nextXp / 100)
             leveledUp = newLevel > oldLevel
@@ -246,6 +290,10 @@ class PreferencesRepository(private val context: Context) {
             nextStreak = when {
                 prevDay == today -> prevStreak.coerceAtLeast(1)
                 prevDay == today - 1L -> prevStreak + 1
+                prevDay > 0L && (p[Keys.STREAK_FREEZE_COUNT] ?: 0) > 0 -> {
+                    p[Keys.STREAK_FREEZE_COUNT] = (p[Keys.STREAK_FREEZE_COUNT] ?: 1) - 1
+                    prevStreak + 1
+                }
                 else -> 1
             }
             isMilestone = isNewDay && nextStreak in setOf(3, 7, 14, 30)
@@ -315,6 +363,78 @@ class PreferencesRepository(private val context: Context) {
             leveledUp = newLevel > oldLevel
         }
         return CheckAwardResult(nextStreak, isMilestone, leveledUp, newLevel, unlockedNow, earned)
+    }
+
+    suspend fun unlockWallpaper(id: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_WALLPAPERS] ?: emptySet()).toMutableSet()
+            s.add(id)
+            p[Keys.UNLOCKED_WALLPAPERS] = s
+        }
+    }
+
+    suspend fun unlockTheme(themeId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_THEMES] ?: setOf("circuit")).toMutableSet()
+            s.add(themeId)
+            p[Keys.UNLOCKED_THEMES] = s
+            p[Keys.BACKGROUND_STYLE] = themeId
+        }
+    }
+
+    suspend fun unlockBubbleSkin(skinId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_BUBBLE_SKINS] ?: setOf("neon_cyan")).toMutableSet()
+            s.add(skinId)
+            p[Keys.UNLOCKED_BUBBLE_SKINS] = s
+            p[Keys.SELECTED_BUBBLE_SKIN] = skinId
+        }
+    }
+
+    suspend fun setSelectedBubbleSkin(skinId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_BUBBLE_SKIN] = skinId }
+    }
+
+    suspend fun unlockWidgetStyle(styleId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_WIDGET_STYLES] ?: setOf("classic_neon")).toMutableSet()
+            s.add(styleId)
+            p[Keys.UNLOCKED_WIDGET_STYLES] = s
+            p[Keys.SELECTED_WIDGET_STYLE] = styleId
+        }
+    }
+
+    suspend fun unlockChargingStyle(styleId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_CHARGING_STYLES] ?: setOf("neon_fan")).toMutableSet()
+            s.add(styleId)
+            p[Keys.UNLOCKED_CHARGING_STYLES] = s
+            p[Keys.SELECTED_CHARGING_STYLE] = styleId
+        }
+    }
+
+    suspend fun activateDoubleXp(durationMs: Long = 30L * 60L * 1000L) {
+        context.dataStore.edit { it[Keys.DOUBLE_XP_UNTIL] = System.currentTimeMillis() + durationMs }
+    }
+
+    suspend fun unlock30dHistory(durationMs: Long = 7L * 24L * 60L * 60L * 1000L) {
+        context.dataStore.edit { it[Keys.UNLOCKED_30D_UNTIL] = System.currentTimeMillis() + durationMs }
+    }
+
+    suspend fun unlockReportExport(durationMs: Long = 24L * 60L * 60L * 1000L) {
+        context.dataStore.edit { it[Keys.UNLOCKED_EXPORT_UNTIL] = System.currentTimeMillis() + durationMs }
+    }
+
+    suspend fun grantStreakFreeze() {
+        context.dataStore.edit { it[Keys.STREAK_FREEZE_COUNT] = (it[Keys.STREAK_FREEZE_COUNT] ?: 0) + 1 }
+    }
+
+    suspend fun setFloatingBubbleEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.FLOATING_BUBBLE_ENABLED] = enabled }
+    }
+
+    suspend fun setChargingScreenEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.CHARGING_SCREEN_ENABLED] = enabled }
     }
 
     suspend fun setLastAlertSentMs(nowMs: Long) = markAlertSent(nowMs)

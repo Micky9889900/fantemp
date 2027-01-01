@@ -227,6 +227,7 @@ private fun TabletLeftSidebar(
                 Triple("CPU Monitor", Icons.Rounded.Memory, "cpu_ram"),
                 Triple("App Manager", Icons.Rounded.Apps, "apps"),
                 Triple("Gaming Heat", Icons.Rounded.SportsEsports, "gaming_heat"),
+                Triple("3D Wallpapers", Icons.Rounded.EmojiEvents, "wallpapers"),
                 Triple("Maze Journey", Icons.Rounded.Route, "reports"),
                 Triple("Tools", Icons.Rounded.Build, "tools"),
                 Triple("Settings", Icons.Rounded.Settings, "settings")
@@ -565,6 +566,39 @@ private fun HomeBentoScrollContent(
                         height = 26.dp,
                         fontSize = 10.sp,
                         gradientColors = listOf(Color(0xFF6B4BFF), Color(0xFFFF2EA6))
+                    )
+                }
+            }
+        }
+
+        // 3D & AI Wallpapers Gallery quick banner
+        StaggeredEntrance(index = 4) {
+            DashboardGlowCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColors = listOf(Color(0xFF00E5FF), Color(0xFFFF2EA6)),
+                innerGlowColor = Color(0xFFFF2EA6),
+                innerGlowCenter = Offset(0.85f, 0.45f),
+                innerGlowAlpha = 0.24f,
+                contentPadding = 12.dp,
+                onClick = { onOpenRoute("wallpapers") }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("3D & AI Cyber Wallpapers", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("81 vertical 1080×1920 + 5 Live 3D · 8 free, rest unlock with 1 ad", color = Color(0xFFB8CEFF), fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    MockupPillButton(
+                        text = "Browse",
+                        showChevron = true,
+                        onClick = { onOpenRoute("wallpapers") },
+                        height = 28.dp,
+                        fontSize = 10.sp,
+                        modifier = Modifier.width(84.dp)
                     )
                 }
             }

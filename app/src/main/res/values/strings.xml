@@ -3,4 +3,17 @@
     <string name="app_name">FanTemp: Phone Temperature</string>
     <string name="launcher_name">FanTemp</string>
     <string name="widget_label">FanTemp Temperature</string>
+    <string name="qs_tile_label">Phone Temp</string>
+    <string name="lw_fan_desc">3D spinning cooling fan with live battery temperature</string>
+    <string name="lw_nebula_desc">Low-battery drifting particle nebula live wallpaper</string>
+    <string name="lw_circuit_desc">Neon circuit maze live wallpaper reacting to temperature</string>
+    <string name="lw_cryo_desc">Floating translucent ice crystals live wallpaper</string>
+    <string name="lw_amoled_desc">Pitch-black AMOLED thermal pulse live wallpaper</string>
+    <string name="tagline">Keep an eye on your phone\'s heat</string>
+    <string name="check_temp">Check Temperature</string>
+    <string name="throttling_risk">Throttling Risk</string>
+    <string name="floating_bubble">Floating Temp Bubble</string>
+    <string name="charging_screen">Charging Screen</string>
+    <string name="wallpapers_title">3D &amp; AI Wallpapers</string>
+    <string name="watch_ad_unlock">Watch ad to unlock</string>
 </resources>

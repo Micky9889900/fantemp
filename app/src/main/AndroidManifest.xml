@@ -4,8 +4,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
-    <!-- Package visibility for user launcher apps without requiring QUERY_ALL_PACKAGES -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -38,6 +41,97 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".charging.ChargingOverlayActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.FanTemp" />
+
+        <service
+            android:name=".overlay.FloatingTempService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Real-time draggable battery temperature overlay monitor requested by user" />
+        </service>
+
+        <service
+            android:name=".tile.TempQuickSettingsTile"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/qs_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".charging.ChargingMonitorReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 5 Live 3D Wallpapers (WallpaperService) -->
+        <service
+            android:name=".wallpapers.Fan3DLiveWallpaperService"
+            android:exported="true"
+            android:label="FanTemp 3D Spinning Fan"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper_fan" />
+        </service>
+
+        <service
+            android:name=".wallpapers.NebulaLiveWallpaperService"
+            android:exported="true"
+            android:label="FanTemp Particle Nebula"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper_nebula" />
+        </service>
+
+        <service
+            android:name=".wallpapers.CircuitMazeLiveWallpaperService"
+            android:exported="true"
+            android:label="FanTemp Neon Circuit Maze"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper_circuit" />
+        </service>
+
+        <service
+            android:name=".wallpapers.CryoCrystalLiveWallpaperService"
+            android:exported="true"
+            android:label="FanTemp Cryo Ice Crystals"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper_cryo" />
+        </service>
+
+        <service
+            android:name=".wallpapers.AmoledPulseLiveWallpaperService"
+            android:exported="true"
+            android:label="FanTemp AMOLED Thermal Pulse"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper_amoled" />
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

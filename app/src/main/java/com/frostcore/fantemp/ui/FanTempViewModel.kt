@@ -16,6 +16,8 @@ import com.frostcore.fantemp.domain.InstalledAppInfo
 import com.frostcore.fantemp.domain.SecuritySnapshot
 import com.frostcore.fantemp.domain.StorageSnapshot
 import com.frostcore.fantemp.domain.TempStatus
+import com.frostcore.fantemp.domain.ThermalHeadroomSnapshot
+import com.frostcore.fantemp.overlay.FloatingTempService
 import com.frostcore.fantemp.domain.classifyTemperature
 import com.frostcore.fantemp.domain.computeHealthScore
 import com.frostcore.fantemp.widget.FanTempWidgetProvider
@@ -55,6 +57,7 @@ data class DashboardUiState(
     val cpuTempC: Float? = null,
     val cpuRam: CpuRamSnapshot = CpuRamSnapshot(0, emptyList(), emptyList(), 0L, 0L, 0L, false, "", "", "", 0, "", ""),
     val storage: StorageSnapshot = StorageSnapshot(0L, 0L, 0L),
+    val thermalHeadroom: ThermalHeadroomSnapshot = ThermalHeadroomSnapshot("Low", 0, 0.25f),
     val healthScore: Int = 92,
     val deltaFromLastC: Float? = null,
     val isCheckingTemp: Boolean = false,
@@ -82,6 +85,10 @@ class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val samples24h: StateFlow<List<TempSampleEntity>> = dao
         .observeSince(System.currentTimeMillis() - 24L * 60L * 60L * 1000L)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val samples30d: StateFlow<List<TempSampleEntity>> = dao
+        .observeSince(System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val samples7d: StateFlow<List<TempSampleEntity>> = dao
@@ -139,6 +146,7 @@ class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
             val cpuTemp = DeviceMonitor.readCpuTempIfSane()
             val cpuRam = DeviceMonitor.readCpuRamSnapshot(app)
             val storage = DeviceMonitor.readStorageSnapshot()
+            val thermal = DeviceMonitor.readThermalHeadroom(app)
             val prevTemp = prefs.getCurrent().lastTempC
             val delta = if (prevTemp != null) battery.tempC - prevTemp else null
             val health = computeHealthScore(battery.tempC, battery.healthGood, cpuRam.ramUsedPct, storage.usedPct)
@@ -164,6 +172,7 @@ class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
                     cpuTempC = cpuTemp,
                     cpuRam = cpuRam,
                     storage = storage,
+                    thermalHeadroom = thermal,
                     healthScore = health,
                     deltaFromLastC = delta,
                     isCheckingTemp = false,
@@ -287,4 +296,28 @@ class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
         DailyReminderWorker.syncSchedule(app, enabled)
     }
     fun unlock24hHistory() = viewModelScope.launch { prefs.unlock24hHistory() }
+    fun unlock30dHistory() = viewModelScope.launch { prefs.unlock30dHistory() }
+    fun unlockReportExport() = viewModelScope.launch { prefs.unlockReportExport() }
+    fun unlockWallpaper(id: String) = viewModelScope.launch { prefs.unlockWallpaper(id) }
+    fun unlockTheme(themeId: String) = viewModelScope.launch { prefs.unlockTheme(themeId) }
+    fun unlockBubbleSkin(skinId: String) = viewModelScope.launch {
+        prefs.unlockBubbleSkin(skinId)
+        if (settings.value.floatingBubbleEnabled) FloatingTempService.start(app, skinId)
+    }
+    fun unlockWidgetStyle(styleId: String) = viewModelScope.launch { prefs.unlockWidgetStyle(styleId) }
+    fun unlockChargingStyle(styleId: String) = viewModelScope.launch { prefs.unlockChargingStyle(styleId) }
+    fun activateDoubleXp() = viewModelScope.launch { prefs.activateDoubleXp() }
+    fun grantStreakFreeze() = viewModelScope.launch { prefs.grantStreakFreeze() }
+    fun unlockMysteryNode(nodeId: String, badgeId: String?) = viewModelScope.launch {
+        val award = prefs.recordRealAction(nodeId, badgeId = badgeId, xpReward = 25)
+        handleAward(award)
+    }
+    fun setFloatingBubbleEnabled(enabled: Boolean) = viewModelScope.launch {
+        prefs.setFloatingBubbleEnabled(enabled)
+        if (enabled) FloatingTempService.start(app, settings.value.selectedBubbleSkin)
+        else FloatingTempService.stop(app)
+    }
+    fun setChargingScreenEnabled(enabled: Boolean) = viewModelScope.launch {
+        prefs.setChargingScreenEnabled(enabled)
+    }
 }

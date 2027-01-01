@@ -49,6 +49,7 @@ fun ToolsHubScreen(
     }
 
     val tools = listOf(
+        ToolTile("wallpapers", "3D & AI Wallpapers", "81 cyber & 3D wallpapers + 5 Live 3D · 8 free", NeonIconType.GAMING),
         ToolTile("temperature", "Temperature Monitor", "Live sensors, 1h/6h/24h history & alerts", NeonIconType.TEMPERATURE),
         ToolTile("battery", "Battery Monitor", "Health, voltage, temperature & charging state", NeonIconType.BATTERY),
         ToolTile("cpu_ram", "CPU & RAM", "Live memory usage, core count & frequencies", NeonIconType.CPU),

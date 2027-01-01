@@ -12,9 +12,72 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
 import java.io.File
+import android.graphics.pdf.PdfDocument
+import com.frostcore.fantemp.data.TempSampleEntity
 import java.io.FileOutputStream
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 object ReportShareHelper {
+
+    fun export30DayCsv(context: Context, samples: List<TempSampleEntity>) {
+        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val file = File(dir, "fantemp_30day_history.csv")
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
+        val sb = StringBuilder("timestamp,battery_temp_c,cpu_temp_c,battery_level_pct\n")
+        samples.forEach { s ->
+            sb.append(fmt.format(Instant.ofEpochMilli(s.timestampMs))).append(',')
+            sb.append(s.batteryTempC).append(',')
+            sb.append(s.cpuTempC?.toString() ?: "").append(',')
+            sb.append(s.batteryLevel).append('\n')
+        }
+        file.writeText(sb.toString())
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "FanTemp 30-Day Temperature History (CSV)")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Export 30-Day CSV"))
+    }
+
+    fun export30DayPdf(context: Context, samples: List<TempSampleEntity>, useFahrenheit: Boolean) {
+        val doc = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
+        val page = doc.startPage(pageInfo)
+        val c = page.canvas
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 20f; typeface = Typeface.DEFAULT_BOLD }
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.DKGRAY; textSize = 12f }
+        c.drawText("FanTemp 30-Day Temperature Report", 40f, 56f, title)
+        val peak = samples.maxOfOrNull { it.batteryTempC }
+        val avg = if (samples.isEmpty()) null else samples.map { it.batteryTempC }.average().toFloat()
+        c.drawText("Total readings: ${samples.size}", 40f, 92f, body)
+        c.drawText("30-Day Peak: ${EngagementEngine.formatCompactTemp(peak, useFahrenheit)}", 40f, 114f, body)
+        c.drawText("30-Day Average: ${EngagementEngine.formatCompactTemp(avg, useFahrenheit)}", 40f, 136f, body)
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
+        var y = 176f
+        samples.takeLast(32).reversed().forEach { s ->
+            if (y < 800f) {
+                c.drawText("${fmt.format(Instant.ofEpochMilli(s.timestampMs))}  |  Battery: ${EngagementEngine.formatCompactTemp(s.batteryTempC, useFahrenheit)}  |  Level: ${s.batteryLevel}%", 40f, y, body)
+                y += 18f
+            }
+        }
+        doc.finishPage(page)
+        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val file = File(dir, "fantemp_30day_report.pdf")
+        FileOutputStream(file).use { doc.writeTo(it) }
+        doc.close()
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "FanTemp 30-Day Temperature Report (PDF)")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Export 30-Day PDF"))
+    }
 
     fun shareWeeklyReportImage(
         context: Context,

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FanTemp: Temperatura Celular</string>
+    <string name="launcher_name">FanTemp</string>
+    <string name="widget_label">Temperatura FanTemp</string>
+    <string name="qs_tile_label">Temp. Celular</string>
+    <string name="lw_fan_desc">Ventoinha 3D giratória com temperatura real da bateria</string>
+    <string name="lw_nebula_desc">Papel de parede animado de nebulosa de baixo consumo</string>
+    <string name="lw_circuit_desc">Labirinto de circuitos neon que reage ao calor</string>
+    <string name="lw_cryo_desc">Cristais de gelo translúcidos flutuantes</string>
+    <string name="lw_amoled_desc">Pulso térmico AMOLED preto puro com temperatura ao vivo</string>
+    <string name="tagline">Acompanhe o calor do seu celular</string>
+    <string name="check_temp">Verificar Temperatura</string>
+    <string name="throttling_risk">Risco de throttling</string>
+    <string name="floating_bubble">Bolha flutuante</string>
+    <string name="charging_screen">Tela de carregamento</string>
+    <string name="wallpapers_title">Papéis de Parede 3D e IA</string>
+    <string name="watch_ad_unlock">Assistir anúncio para desbloquear</string>
+</resources>

@@ -22,8 +22,8 @@ android {
         applicationId = "com.frostcore.fantemp"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // Google's official TEST AdMob App ID (swap to real ID in AdConfig.kt + here when provided by user)

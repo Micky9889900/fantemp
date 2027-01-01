@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.StatFs
 import java.io.File
 import java.util.Locale
@@ -61,6 +62,12 @@ data class CpuRamSnapshot(
     val ramUsedPct: Int
         get() = if (totalRamBytes > 0) ((usedRamBytes.toDouble() / totalRamBytes) * 100.0).roundToInt().coerceIn(0, 100) else 0
 }
+
+data class ThermalHeadroomSnapshot(
+    val riskLabel: String,
+    val statusCode: Int,
+    val headroom: Float?
+)
 
 data class StorageSnapshot(
     val totalBytes: Long,
@@ -277,6 +284,28 @@ object DeviceMonitor {
             hardware = Build.HARDWARE,
             board = Build.BOARD
         )
+    }
+
+    fun readThermalHeadroom(context: Context): ThermalHeadroomSnapshot {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            ?: return ThermalHeadroomSnapshot("Unavailable", -1, null)
+        val statusCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { pm.currentThermalStatus }.getOrDefault(-1)
+        } else -1
+        val headroom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                val v = pm.getThermalHeadroom(10)
+                if (v.isNaN() || v < 0f) null else v
+            }.getOrNull()
+        } else null
+        val label = when {
+            statusCode >= PowerManager.THERMAL_STATUS_SEVERE || (headroom != null && headroom >= 0.95f) -> "High"
+            statusCode == PowerManager.THERMAL_STATUS_MODERATE || (headroom != null && headroom >= 0.78f) -> "Elevated"
+            statusCode == PowerManager.THERMAL_STATUS_LIGHT || (headroom != null && headroom >= 0.55f) -> "Moderate"
+            statusCode == PowerManager.THERMAL_STATUS_NONE || headroom != null -> "Low"
+            else -> "Unavailable"
+        }
+        return ThermalHeadroomSnapshot(label, statusCode, headroom)
     }
 
     fun readStorageSnapshot(): StorageSnapshot {

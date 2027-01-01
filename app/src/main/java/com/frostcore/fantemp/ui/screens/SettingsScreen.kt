@@ -5,6 +5,13 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +76,14 @@ fun SettingsScreen(
     onSetBackgroundStyle: (String) -> Unit,
     onSetReduceMotion: (Boolean) -> Unit = {},
     onSetDailyReminder: (Boolean, Int) -> Unit = { _, _ -> },
+    onSetFloatingBubble: (Boolean) -> Unit = {},
+    onSetChargingScreen: (Boolean) -> Unit = {},
+    onUnlockTheme: (String) -> Unit = {},
+    onUnlockBubbleSkin: (String) -> Unit = {},
+    onUnlockWidgetStyle: (String) -> Unit = {},
+    onUnlockChargingStyle: (String) -> Unit = {},
+    onActivateDoubleXp: () -> Unit = {},
+    onGrantStreakFreeze: () -> Unit = {},
     onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
@@ -76,6 +91,7 @@ fun SettingsScreen(
     val activity = ctx as? Activity
     val privacyRequired by AdManager.privacyOptionsRequired.collectAsState()
     val listState = rememberLazyListState()
+    var showOverlayExplainer by remember { mutableStateOf(false) }
 
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex * 240f + listState.firstVisibleItemScrollOffset }
@@ -85,6 +101,25 @@ fun SettingsScreen(
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> onSetAlertEnabled(granted) }
+
+    if (showOverlayExplainer) {
+        AlertDialog(
+            onDismissRequest = { showOverlayExplainer = false },
+            title = { Text("Allow Floating Bubble Overlay") },
+            text = { Text("FanTemp uses Android's 'Display over other apps' permission strictly to show a small draggable battery temperature bubble while you game or use other apps. You can turn it off anytime.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showOverlayExplainer = false
+                    runCatching {
+                        ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                    }
+                }) { Text("Open Permission") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverlayExplainer = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     LazyColumn(
         state = listState,
@@ -161,6 +196,130 @@ fun SettingsScreen(
                         steps = 14,
                         colors = SliderDefaults.colors(thumbColor = p.neonCyan, activeTrackColor = p.neonPurple)
                     )
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 2) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Floating Temp Bubble", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Draggable color-coded overlay over other apps", color = p.textSecondary, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = settings.floatingBubbleEnabled,
+                            onCheckedChange = { want ->
+                                if (want && !Settings.canDrawOverlays(ctx)) {
+                                    showOverlayExplainer = true
+                                } else {
+                                    onSetFloatingBubble(want)
+                                }
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("neon_cyan" to "Cyan", "plasma_pink" to "Plasma Pink", "cyber_gold" to "Cyber Gold", "stealth_amoled" to "AMOLED").forEach { (id, label) ->
+                            val owned = id in settings.unlockedBubbleSkins
+                            TogglePill(
+                                label = if (owned) label else "Ad · $label",
+                                selected = settings.selectedBubbleSkin == id
+                            ) {
+                                if (owned) onUnlockBubbleSkin(id)
+                                else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = { onUnlockBubbleSkin(id) }, onUnavailable = {
+                                        Toast.makeText(ctx, "Ad loading, try again shortly", Toast.LENGTH_SHORT).show()
+                                    })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 2) {
+                NeonGlassCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Charging Screen (Opt-in)", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Show 3D fan, battery % & charging temp when plugged in", color = p.textSecondary, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = settings.chargingScreenEnabled,
+                            onCheckedChange = onSetChargingScreen,
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = p.neonCyan)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("neon_fan" to "Neon Fan", "ice_pulse" to "Ice Pulse", "amoled_minimal" to "AMOLED", "galaxy_ring" to "Galaxy").forEach { (id, label) ->
+                            val owned = id in settings.unlockedChargingStyles
+                            TogglePill(
+                                label = if (owned) label else "Ad · $label",
+                                selected = settings.selectedChargingStyle == id
+                            ) {
+                                if (owned) onUnlockChargingStyle(id)
+                                else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = { onUnlockChargingStyle(id) })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            StaggeredEntrance(index = 2) {
+                // Opt-in Rewarded Boosters & Unlocks (never forced, clearly labeled!)
+                NeonGlassCard {
+                    Text("Optional Rewarded Unlocks", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Watch an optional ad to unlock perks early — no paywall", color = p.textSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    val doubleActive = settings.doubleXpUntilMs > System.currentTimeMillis()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TogglePill(if (doubleActive) "2x XP Active!" else "Watch ad · 2x XP (30m)", doubleActive) {
+                            if (activity != null && !doubleActive) {
+                                AdManager.showRewarded(activity, onEarned = onActivateDoubleXp)
+                            }
+                        }
+                        TogglePill("Watch ad · Streak Freeze (${settings.streakFreezeCount})", settings.streakFreezeCount > 0) {
+                            if (activity != null) {
+                                AdManager.showRewarded(activity, onEarned = onGrantStreakFreeze)
+                            }
+                        }
+                        listOf("galaxy" to "Galaxy Theme", "nebula" to "Nebula Theme", "ice" to "Ice Theme").forEach { (id, label) ->
+                            val owned = id in settings.unlockedThemes
+                            TogglePill(if (owned) "$label ✓" else "Watch ad · $label", settings.backgroundStyle == id) {
+                                if (owned) onSetBackgroundStyle(id)
+                                else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = { onUnlockTheme(id) })
+                                }
+                            }
+                        }
+                        listOf("cyber_compact" to "Cyber Widget", "amoled_widget" to "AMOLED Widget").forEach { (id, label) ->
+                            val owned = id in settings.unlockedWidgetStyles
+                            TogglePill(if (owned) "$label ✓" else "Watch ad · $label", settings.selectedWidgetStyle == id) {
+                                if (owned) onUnlockWidgetStyle(id)
+                                else if (activity != null) {
+                                    AdManager.showRewarded(activity, onEarned = { onUnlockWidgetStyle(id) })
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

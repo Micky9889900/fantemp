@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FanTemp : Température Mobile</string>
+    <string name="launcher_name">FanTemp</string>
+    <string name="widget_label">Température FanTemp</string>
+    <string name="qs_tile_label">Temp. Mobile</string>
+    <string name="lw_fan_desc">Ventilateur 3D rotatif avec température réelle de la batterie</string>
+    <string name="lw_nebula_desc">Fond animé nébuleuse de particules basse consommation</string>
+    <string name="lw_circuit_desc">Labyrinthe de circuits néon réagissant à la chaleur</string>
+    <string name="lw_cryo_desc">Cristaux de glace translucides flottants</string>
+    <string name="lw_amoled_desc">Impulsion thermique AMOLED noir pur en temps réel</string>
+    <string name="tagline">Surveillez la chaleur de votre téléphone</string>
+    <string name="check_temp">Vérifier la Température</string>
+    <string name="throttling_risk">Risque de bridage thermique</string>
+    <string name="floating_bubble">Bulle flottante</string>
+    <string name="charging_screen">Écran de charge</string>
+    <string name="wallpapers_title">Fonds d\'écran 3D &amp; IA</string>
+    <string name="watch_ad_unlock">Regarder une pub pour débloquer</string>
+</resources>

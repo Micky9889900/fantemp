@@ -32,6 +32,7 @@ import com.frostcore.fantemp.ui.screens.CoolerScreen
 import com.frostcore.fantemp.ui.screens.GameBoosterScreen
 import com.frostcore.fantemp.ui.screens.HomeScreen
 import com.frostcore.fantemp.ui.screens.JourneyScreen
+import com.frostcore.fantemp.ui.screens.WallpapersScreen
 import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
@@ -187,7 +188,7 @@ class ScreenShotsTest {
     }
 
     @Test fun shot02_cooler() = capture("02_temperature.png", "temperature") {
-        CoolerScreen(sampleState, sampleSettings, sampleHistory, {}, {}, {}, {}, {})
+        CoolerScreen(sampleState, sampleSettings, sampleHistory, sampleHistory, {}, {}, {}, {}, {}, {}, {})
     }
 
     @Test fun shot03_battery() = capture("03_battery.png", "battery") {
@@ -220,5 +221,15 @@ class ScreenShotsTest {
 
     @Test fun shot10_journey_maze() = capture("10_journey_maze.png", "reports") {
         JourneyScreen(sampleState, sampleSettings, sampleHistory, {}, {})
+    }
+
+    @Test fun shot11_wallpapers() = capture("11_wallpapers.png", "wallpapers") {
+        WallpapersScreen(sampleSettings, {}, {})
+    }
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w380dp-h680dp-xhdpi")
+    fun shot12_home_ar_rtl() = capture("12_home_ar_rtl.png", "home") {
+        HomeScreen(sampleState, sampleSettings, sampleHistory, {}, {})
     }
 }

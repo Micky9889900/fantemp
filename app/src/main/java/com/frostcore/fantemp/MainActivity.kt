@@ -47,6 +47,7 @@ import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
 import com.frostcore.fantemp.ui.screens.ToolsHubScreen
+import com.frostcore.fantemp.ui.screens.WallpapersScreen
 import com.frostcore.fantemp.ui.theme.FanTempTheme
 import com.frostcore.fantemp.ui.theme.LocalReduceMotion
 
@@ -84,7 +85,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security")
+private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security", "wallpapers")
 private val MAIN_BANNER_ROUTES = setOf("home", "tools", "temperature", "battery", "reports", "settings")
 
 @Composable
@@ -94,6 +95,7 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
     val settings by viewModel.settings.collectAsState()
     val samples24h by viewModel.samples24h.collectAsState()
     val samples7d by viewModel.samples7d.collectAsState()
+    val samples30d by viewModel.samples30d.collectAsState()
     val backEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backEntry?.destination?.route ?: "home"
     val activity = LocalContext.current as? Activity
@@ -197,6 +199,7 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                             navController.navigate(route) { launchSingleTop = true }
                         },
                         onApplyTheme = { themeId -> viewModel.setBackgroundStyle(themeId) },
+                        onUnlockMysteryNode = { nid, bid -> viewModel.unlockMysteryNode(nid, bid) },
                         onScrollChanged = { scrollOffsetPx = it }
                     )
                 }
@@ -208,11 +211,21 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }
+                composable("wallpapers") {
+                    WallpapersScreen(
+                        settings = settings,
+                        onUnlockWallpaper = { viewModel.unlockWallpaper(it) },
+                        onBack = leaveToolBack
+                    )
+                }
                 composable("temperature") {
                     CoolerScreen(
                         uiState = uiState,
                         settings = settings,
                         samples24h = samples24h,
+                        samples30d = samples30d,
+                        onUnlock30d = { viewModel.unlock30dHistory() },
+                        onUnlockExport = { viewModel.unlockReportExport() },
                         onCheckTemperature = { viewModel.runCheckTemperature() },
                         onSetAlertEnabled = { viewModel.setAlertEnabled(it) },
                         onSetAlertThresholdC = { viewModel.setAlertThresholdC(it) },
@@ -280,6 +293,14 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onSetBackgroundStyle = { viewModel.setBackgroundStyle(it) },
                         onSetReduceMotion = { viewModel.setReduceMotion(it) },
                         onSetDailyReminder = { enabled, hour -> viewModel.setDailyReminder(enabled, hour) },
+                        onSetFloatingBubble = { viewModel.setFloatingBubbleEnabled(it) },
+                        onSetChargingScreen = { viewModel.setChargingScreenEnabled(it) },
+                        onUnlockTheme = { viewModel.unlockTheme(it) },
+                        onUnlockBubbleSkin = { viewModel.unlockBubbleSkin(it) },
+                        onUnlockWidgetStyle = { viewModel.unlockWidgetStyle(it) },
+                        onUnlockChargingStyle = { viewModel.unlockChargingStyle(it) },
+                        onActivateDoubleXp = { viewModel.activateDoubleXp() },
+                        onGrantStreakFreeze = { viewModel.grantStreakFreeze() },
                         onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }

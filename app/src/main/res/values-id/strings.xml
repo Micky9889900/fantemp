@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FanTemp: Suhu Ponsel</string>
+    <string name="launcher_name">FanTemp</string>
+    <string name="widget_label">Suhu FanTemp</string>
+    <string name="qs_tile_label">Suhu Ponsel</string>
+    <string name="lw_fan_desc">Kipas 3D berputar dengan suhu baterai langsung</string>
+    <string name="lw_nebula_desc">Wallpaper hidup nebula partikel hemat baterai</string>
+    <string name="lw_circuit_desc">Labirin sirkuit neon yang bereaksi terhadap panas</string>
+    <string name="lw_cryo_desc">Kristal es transparan melayang</string>
+    <string name="lw_amoled_desc">Pulsa termal AMOLED hitam pekat dengan suhu langsung</string>
+    <string name="tagline">Pantau suhu ponsel Anda secara akurat</string>
+    <string name="check_temp">Cek Suhu</string>
+    <string name="throttling_risk">Risiko Throttling</string>
+    <string name="floating_bubble">Gelembung Suhu Melayang</string>
+    <string name="charging_screen">Layar Pengisian</string>
+    <string name="wallpapers_title">Wallpaper 3D &amp; AI</string>
+    <string name="watch_ad_unlock">Tonton iklan untuk membuka</string>
+</resources>

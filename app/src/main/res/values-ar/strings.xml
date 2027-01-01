@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FanTemp: حرارة الهاتف</string>
+    <string name="launcher_name">FanTemp</string>
+    <string name="widget_label">حرارة FanTemp</string>
+    <string name="qs_tile_label">حرارة الهاتف</string>
+    <string name="lw_fan_desc">مروحة ثلاثية الأبعاد تدور مع قراءة حرارة البطارية المباشرة</string>
+    <string name="lw_nebula_desc">خلفية سديم جزيئات متحركة موفرة للطاقة</string>
+    <string name="lw_circuit_desc">خلفية متاهة دوائر نيون تتفاعل مع الحرارة</string>
+    <string name="lw_cryo_desc">خلفية بلورات جليدية شفافة عائمة</string>
+    <string name="lw_amoled_desc">خلفية نبض حراري سوداء AMOLED مع حرارة البطارية</string>
+    <string name="tagline">راقب حرارة هاتفك لحظياً</string>
+    <string name="check_temp">فحص الحرارة</string>
+    <string name="throttling_risk">خطر الاختناق الحراري</string>
+    <string name="floating_bubble">فقاعة الحرارة العائمة</string>
+    <string name="charging_screen">شاشة الشحن</string>
+    <string name="wallpapers_title">خلفيات 3D وذكاء اصطناعي</string>
+    <string name="watch_ad_unlock">شاهد إعلاناً للفتح</string>
+</resources>

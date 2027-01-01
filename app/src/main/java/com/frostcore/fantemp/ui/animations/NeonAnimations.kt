@@ -59,14 +59,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val FAN_3D_FRAMES = intArrayOf(
-    R.drawable.fan3d_00,
-    R.drawable.fan3d_01,
-    R.drawable.fan3d_02,
-    R.drawable.fan3d_03,
-    R.drawable.fan3d_04,
-    R.drawable.fan3d_05,
-    R.drawable.fan3d_06,
-    R.drawable.fan3d_07
+    R.drawable.fan3d_00, R.drawable.fan3d_01, R.drawable.fan3d_02, R.drawable.fan3d_03,
+    R.drawable.fan3d_04, R.drawable.fan3d_05, R.drawable.fan3d_06, R.drawable.fan3d_07,
+    R.drawable.fan3d_08, R.drawable.fan3d_09, R.drawable.fan3d_10, R.drawable.fan3d_11,
+    R.drawable.fan3d_12, R.drawable.fan3d_13, R.drawable.fan3d_14, R.drawable.fan3d_15,
+    R.drawable.fan3d_16, R.drawable.fan3d_17, R.drawable.fan3d_18, R.drawable.fan3d_19,
+    R.drawable.fan3d_20, R.drawable.fan3d_21, R.drawable.fan3d_22, R.drawable.fan3d_23
 )
 
 /**
@@ -122,7 +120,7 @@ fun AnimatedFanSwirlHero(
     }
     val framePhase by infinite.animateFloat(
         initialValue = 0f,
-        targetValue = 8f,
+        targetValue = 24f,
         animationSpec = infiniteRepeatable(tween(frameDurationMs, easing = LinearEasing)),
         label = "fanFrame"
     )

@@ -121,11 +121,18 @@ fun DashboardGlowCard(
                 scaleY = scale
             }
             .drawBehind {
+                // Outer neon bloom matching the mockup's luminous aura
                 drawRoundRect(
-                    brush = Brush.linearGradient(borderColors.map { it.copy(alpha = 0.16f) }),
-                    cornerRadius = CornerRadius((cornerRadius + 4.dp).toPx()),
-                    topLeft = Offset(-2.dp.toPx(), 2.dp.toPx()),
-                    size = Size(size.width + 4.dp.toPx(), size.height + 3.dp.toPx())
+                    brush = Brush.linearGradient(borderColors.map { it.copy(alpha = 0.24f) }),
+                    cornerRadius = CornerRadius((cornerRadius + 6.dp).toPx()),
+                    topLeft = Offset(-4.dp.toPx(), -1.dp.toPx()),
+                    size = Size(size.width + 8.dp.toPx(), size.height + 6.dp.toPx())
+                )
+                drawRoundRect(
+                    brush = Brush.linearGradient(borderColors.map { it.copy(alpha = 0.34f) }),
+                    cornerRadius = CornerRadius((cornerRadius + 2.dp).toPx()),
+                    topLeft = Offset(-1.5.dp.toPx(), 1.dp.toPx()),
+                    size = Size(size.width + 3.dp.toPx(), size.height + 2.dp.toPx())
                 )
             }
             .clip(shape)
