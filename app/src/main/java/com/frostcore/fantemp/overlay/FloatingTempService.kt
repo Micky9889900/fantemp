@@ -45,6 +45,7 @@ class FloatingTempService : Service() {
     private var layoutParams: WindowManager.LayoutParams? = null
     private var useFahrenheit = false
     private var skinId = "neon_cyan"
+    private var themeAccentArgb: Int = Color.parseColor("#00E5FF")
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -64,6 +65,7 @@ class FloatingTempService : Service() {
             val prefs = PreferencesRepository(this@FloatingTempService).getCurrent()
             useFahrenheit = prefs.useFahrenheit
             skinId = prefs.selectedBubbleSkin
+            themeAccentArgb = com.frostcore.fantemp.ui.theme.ThemePacks.byId(prefs.selectedThemePack).bubbleAccentArgb
             attachBubble()
             handler.post(ticker)
         }
@@ -167,7 +169,7 @@ class FloatingTempService : Service() {
             skinId == "plasma_pink" -> Color.parseColor("#FF2EA6")
             skinId == "cyber_gold" -> Color.parseColor("#FFD166")
             skinId == "stealth_amoled" -> Color.parseColor("#56FFD0")
-            else -> Color.parseColor("#00E5FF")
+            else -> themeAccentArgb
         }
         val fillColor = when (skinId) {
             "stealth_amoled" -> Color.parseColor("#EE000000")

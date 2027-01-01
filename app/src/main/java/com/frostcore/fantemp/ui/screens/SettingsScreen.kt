@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -84,6 +85,9 @@ fun SettingsScreen(
     onUnlockChargingStyle: (String) -> Unit = {},
     onActivateDoubleXp: () -> Unit = {},
     onGrantStreakFreeze: () -> Unit = {},
+    onSelectAppIcon: (String) -> Unit = {},
+    onUnlockAppIcon: (String) -> Unit = {},
+    onOpenRoute: (String) -> Unit = {},
     onScrollOffsetChange: (Float) -> Unit = {}
 ) {
     val p = LocalFanTempPalette.current
@@ -317,6 +321,103 @@ fun SettingsScreen(
                                 else if (activity != null) {
                                     AdManager.showRewarded(activity, onEarned = { onUnlockWidgetStyle(id) })
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Alternate App Icons Picker + Theme Store / Charging Shortcuts
+        item {
+            StaggeredEntrance(index = 2) {
+                NeonGlassCard {
+                    Text("Personalization & Launcher Icon", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Choose an alternate neon app icon. Note: your home screen launcher may briefly refresh when changing icons.",
+                        color = p.textSecondary,
+                        fontSize = 11.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TogglePill("Open Theme Store (8 packs)", false) { onOpenRoute("themes") }
+                        TogglePill("3D Charging Gallery", false) { onOpenRoute("charging_gallery") }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.frostcore.fantemp.icons.AppIconManager.variants.take(3).forEach { v ->
+                            val owned = v.isFree || v.id in settings.unlockedAppIcons
+                            val active = settings.selectedAppIcon == v.id
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (active) Color(0x5500AEFF) else Color(0x440D163A))
+                                    .border(1.dp, if (active) p.neonCyan else p.borderPurple.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        if (owned) onSelectAppIcon(v.id)
+                                        else if (activity != null) {
+                                            AdManager.showRewarded(activity, onEarned = { onUnlockAppIcon(v.id) })
+                                        }
+                                    }
+                                    .padding(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = v.previewRes),
+                                    contentDescription = v.label,
+                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(v.label.substringBefore(" "), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(
+                                    if (active) "Active" else if (owned) "Free" else "Watch ad",
+                                    color = if (owned) Color(0xFF56FFD0) else Color(0xFFFF79D0),
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.frostcore.fantemp.icons.AppIconManager.variants.drop(3).forEach { v ->
+                            val owned = v.isFree || v.id in settings.unlockedAppIcons
+                            val active = settings.selectedAppIcon == v.id
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (active) Color(0x5500AEFF) else Color(0x440D163A))
+                                    .border(1.dp, if (active) p.neonCyan else p.borderPurple.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        if (owned) onSelectAppIcon(v.id)
+                                        else if (activity != null) {
+                                            AdManager.showRewarded(activity, onEarned = { onUnlockAppIcon(v.id) })
+                                        }
+                                    }
+                                    .padding(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = v.previewRes),
+                                    contentDescription = v.label,
+                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(v.label.substringBefore(" "), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(
+                                    if (active) "Active" else if (owned) "Open" else "Watch ad",
+                                    color = if (owned) Color(0xFF56FFD0) else Color(0xFFFF79D0),
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }

@@ -14,3 +14,10 @@ FanTemp, Android sensörlerinden gerçek telefon ve pil sıcaklığını anlık 
 • CSV ve PDF dışa aktarımlı 24 saat ve 30 günlük sıcaklık geçmişi
 • Aşırı ısınma uyarısı, ana ekran widget'ı ve isteğe bağlı şarj ekranı
 • 80+ 3D/YZ duvar kağıdı ve 5 canlı 3D duvar kağıdı (8 ücretsiz, diğerleri isteğe bağlı ödüllü reklamla açılır).
+
+### v1.2.0 Yenilikleri
+- **Tema Mağazası (8 Tam Neon Paket)**: 3D fan, kartlar, widget'lar, yüzen baloncuk ve şarj ekranı uyumu.
+- **3D Şarj Animasyonları (8 Efekt)**: isteğe bağlı şarj ekranı, gerçek pil % ve sıcaklık göstergesiyle.
+- **Neon Widget Paketi**: dijital saat, sıcaklık, pil halkası, depolama çubuğu ve birleşik panel.
+- **6 Alternatif Uygulama İkonu** ve **6 Çok Katmanlı 4D Paralaks Duvar Kâğıdı**.
+- **Cihaz Testleri**: ekran/ölü piksel, dokunmatik, hoparlör test tonları, titreşim, canlı sensörler, el feneri ve ses tuşları testi.

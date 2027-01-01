@@ -21,4 +21,15 @@
     <string name="home_wallpaper_explore">Keşfet</string>
     <string name="tools_settings">Ayarlar</string>
     <string name="tools_settings_subtitle">Birimler, uyarılar, hareket, temalar ve gizlilik</string>
+    <string name="theme_store_title">Tema Mağazası</string>
+    <string name="theme_store_subtitle">8 tam neon tema paketi · fan, kartlar ve widget</string>
+    <string name="charging_gallery_title">3D Şarj Animasyonları</string>
+    <string name="charging_gallery_subtitle">8 canlı efekt · pil %, durum ve sıcaklık</string>
+    <string name="device_tests_title">Cihaz Testleri</string>
+    <string name="device_tests_subtitle">Ekran, dokunmatik, hoparlör, titreşim ve sensörler</string>
+    <string name="lw_parallax4d_desc">Çok katmanlı 4D paralaks canlı duvar kâğıdı</string>
+    <string name="widget_clock_label">FanTemp Neon Saat</string>
+    <string name="widget_battery_label">FanTemp Pil Halkası</string>
+    <string name="widget_storage_label">FanTemp Depolama Çubuğu</string>
+    <string name="widget_combo_label">FanTemp Birleşik Panel</string>
 </resources>

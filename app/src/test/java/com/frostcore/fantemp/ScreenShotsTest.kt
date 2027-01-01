@@ -225,7 +225,7 @@ class ScreenShotsTest {
     }
 
     @Test fun shot11_wallpapers() = capture("11_wallpapers.png", "wallpapers") {
-        WallpapersScreen(sampleSettings, {}, {})
+        WallpapersScreen(settings = sampleSettings, onUnlockWallpaper = {}, onBack = {})
     }
 
     @Test
@@ -281,5 +281,27 @@ class ScreenShotsTest {
         rule.mainClock.advanceTimeBy(1500L)
         rule.onNodeWithText("Settings", useUnmergedTree = true).performTouchInput { click() }
         org.junit.Assert.assertEquals(listOf("settings"), routes)
+    }
+
+    @Test fun shot13_theme_store() = capture("13_theme_store.png", "themes") {
+        com.frostcore.fantemp.ui.screens.ThemeStoreScreen(sampleSettings, {}, {}, {}, {})
+    }
+
+    @Test fun shot14_charging_gallery() = capture("14_charging_gallery.png", "charging_gallery") {
+        com.frostcore.fantemp.ui.screens.ChargingGalleryScreen(sampleState, sampleSettings, {}, {}, {}, {})
+    }
+
+    @Test fun shot15_device_tests() = capture("15_device_tests.png", "device_tests") {
+        com.frostcore.fantemp.ui.screens.DeviceTestsScreen(sampleSettings, {}, {})
+    }
+
+    @Test fun v120CatalogCountsValid() {
+        org.junit.Assert.assertTrue(com.frostcore.fantemp.ui.theme.ThemePacks.all.size >= 8)
+        org.junit.Assert.assertEquals(2, com.frostcore.fantemp.ui.theme.ThemePacks.all.count { it.isFree })
+        org.junit.Assert.assertTrue(com.frostcore.fantemp.charging.ChargingAnimCatalog.all.size >= 8)
+        org.junit.Assert.assertEquals(2, com.frostcore.fantemp.charging.ChargingAnimCatalog.all.count { it.isFree })
+        org.junit.Assert.assertTrue(com.frostcore.fantemp.wallpapers.Parallax4DCatalog.all.size >= 6)
+        org.junit.Assert.assertEquals(1, com.frostcore.fantemp.wallpapers.Parallax4DCatalog.all.count { it.isFree })
+        org.junit.Assert.assertEquals(6, com.frostcore.fantemp.icons.AppIconManager.variants.size)
     }
 }

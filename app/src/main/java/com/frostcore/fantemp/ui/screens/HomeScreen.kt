@@ -231,6 +231,8 @@ private fun TabletLeftSidebar(
                 Triple("App Manager", Icons.Rounded.Apps, "apps"),
                 Triple("Gaming Heat", Icons.Rounded.SportsEsports, "gaming_heat"),
                 Triple("3D Wallpapers", Icons.Rounded.Wallpaper, "wallpapers"),
+                Triple("Themes", Icons.Rounded.Settings, "themes"),
+                Triple("Charging 3D", Icons.Rounded.BatteryChargingFull, "charging_gallery"),
                 Triple("Maze Journey", Icons.Rounded.Route, "reports"),
                 Triple("Tools", Icons.Rounded.Build, "tools"),
                 Triple("Settings", Icons.Rounded.Settings, "settings")
@@ -376,6 +378,47 @@ private fun HomeBentoScrollContent(
 
         // First full-width dashboard card, directly below the Maze chip
         HomeWallpaperCard(settings = settings, onClick = { onOpenRoute("wallpapers") })
+
+        // Compact 2-pill quick access for Theme Store & 3D Charging Animations (zero clutter)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            DashboardGlowCard(
+                modifier = Modifier.weight(1f),
+                borderColors = listOf(p.borderCyan, p.borderPurple),
+                innerGlowColor = p.neonCyan,
+                innerGlowAlpha = 0.22f,
+                cornerRadius = 14.dp,
+                contentPadding = 9.dp,
+                onClick = { onOpenRoute("themes") }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.Settings, null, tint = p.neonCyan, modifier = Modifier.size(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Themes", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("8 neon packs", color = p.textSecondary, fontSize = 9.5.sp, maxLines = 1)
+                    }
+                }
+            }
+            DashboardGlowCard(
+                modifier = Modifier.weight(1f),
+                borderColors = listOf(p.borderPurple, p.borderPink),
+                innerGlowColor = p.neonPink,
+                innerGlowAlpha = 0.22f,
+                cornerRadius = 14.dp,
+                contentPadding = 9.dp,
+                onClick = { onOpenRoute("charging_gallery") }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.BatteryChargingFull, null, tint = p.neonPink, modifier = Modifier.size(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Charging 3D", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("8 live effects", color = p.textSecondary, fontSize = 9.5.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
 
         // Celebration overlay toast when streak milestone / badge / level-up occurs (zero ads)
         uiState.celebration?.let { event ->

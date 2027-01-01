@@ -14,3 +14,10 @@ FanTemp memantau suhu ponsel dan baterai secara langsung dari sensor Android asl
 • Riwayat 24 jam & 30 hari dengan ekspor CSV dan PDF
 • Peringatan panas berlebih, widget layar utama & layar pengisian opsional
 • 80+ wallpaper 3D/AI dan 5 wallpaper hidup 3D (8 gratis, sisanya terbuka dengan iklan reward opsional).
+
+### Baru di v1.2.0
+- **Toko Tema (8 Paket Neon Lengkap)** untuk kipas 3D, kartu, widget, gelembung, dan layar pengisian.
+- **Galeri Animasi Pengisian 3D (8 Efek)** opsional saat colok charger dengan % baterai dan suhu nyata.
+- **Paket Widget Neon**: jam digital, suhu, cincin baterai, bilah penyimpanan, dan dasbor gabungan.
+- **6 Ikon Aplikasi Alternatif** dan **6 Wallpaper 4D Paralaks** berlapis.
+- **Tes Perangkat**: layar/dead pixel, sentuhan/multitouch, nada uji speaker, getaran, sensor langsung, senter, dan tombol volume dengan laporan yang dapat dibagikan.

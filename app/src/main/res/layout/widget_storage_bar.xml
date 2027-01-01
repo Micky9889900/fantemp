@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_storage_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EE0B1230"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/widget_storage_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="STORAGE · 74 / 128 GB"
+        android:textColor="#2CE6FF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/widget_storage_bar_img"
+        android:layout_width="match_parent"
+        android:layout_height="16dp"
+        android:layout_marginTop="6dp"
+        android:scaleType="fitXY"
+        android:contentDescription="Storage Bar" />
+
+    <TextView
+        android:id="@+id/widget_storage_sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="54 GB free"
+        android:textColor="#A3B3D9"
+        android:textSize="10sp" />
+</LinearLayout>

@@ -57,7 +57,17 @@ data class UserSettings(
     val unlockedExportUntilMs: Long = 0L,
     val streakFreezeCount: Int = 0,
     val floatingBubbleEnabled: Boolean = false,
-    val chargingScreenEnabled: Boolean = false
+    val chargingScreenEnabled: Boolean = false,
+    // v1.2.0 Theme Store, Charging Animations, Alternate Icons, 4D Parallax & Device Tests
+    val selectedThemePack: String = "cyber_pink",
+    val unlockedThemePacks: Set<String> = setOf("cyber_pink", "ice_blue"),
+    val selectedChargingAnim: String = "reactor_core",
+    val unlockedChargingAnims: Set<String> = setOf("reactor_core", "fan_spin_up"),
+    val selectedAppIcon: String = "default",
+    val unlockedAppIcons: Set<String> = setOf("default", "matrix"),
+    val selected4DWallpaper: String = "p4d_cyber_city",
+    val unlocked4DWallpapers: Set<String> = setOf("p4d_cyber_city"),
+    val completedDeviceTests: Set<String> = emptySet()
 ) {
     val level: Int get() = 1 + (xp / 100)
     val levelProgress: Float get() = (xp % 100) / 100f
@@ -112,6 +122,15 @@ class PreferencesRepository(private val context: Context) {
         val STREAK_FREEZE_COUNT = intPreferencesKey("streak_freeze_count")
         val FLOATING_BUBBLE_ENABLED = booleanPreferencesKey("floating_bubble_enabled")
         val CHARGING_SCREEN_ENABLED = booleanPreferencesKey("charging_screen_enabled")
+        val SELECTED_THEME_PACK = stringPreferencesKey("selected_theme_pack")
+        val UNLOCKED_THEME_PACKS = stringSetPreferencesKey("unlocked_theme_packs")
+        val SELECTED_CHARGING_ANIM = stringPreferencesKey("selected_charging_anim")
+        val UNLOCKED_CHARGING_ANIMS = stringSetPreferencesKey("unlocked_charging_anims")
+        val SELECTED_APP_ICON = stringPreferencesKey("selected_app_icon")
+        val UNLOCKED_APP_ICONS = stringSetPreferencesKey("unlocked_app_icons")
+        val SELECTED_4D_WALLPAPER = stringPreferencesKey("selected_4d_wallpaper")
+        val UNLOCKED_4D_WALLPAPERS = stringSetPreferencesKey("unlocked_4d_wallpapers")
+        val COMPLETED_DEVICE_TESTS = stringSetPreferencesKey("completed_device_tests")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -152,7 +171,16 @@ class PreferencesRepository(private val context: Context) {
             unlockedExportUntilMs = p[Keys.UNLOCKED_EXPORT_UNTIL] ?: 0L,
             streakFreezeCount = p[Keys.STREAK_FREEZE_COUNT] ?: 0,
             floatingBubbleEnabled = p[Keys.FLOATING_BUBBLE_ENABLED] ?: false,
-            chargingScreenEnabled = p[Keys.CHARGING_SCREEN_ENABLED] ?: false
+            chargingScreenEnabled = p[Keys.CHARGING_SCREEN_ENABLED] ?: false,
+            selectedThemePack = p[Keys.SELECTED_THEME_PACK] ?: "cyber_pink",
+            unlockedThemePacks = p[Keys.UNLOCKED_THEME_PACKS] ?: setOf("cyber_pink", "ice_blue"),
+            selectedChargingAnim = p[Keys.SELECTED_CHARGING_ANIM] ?: "reactor_core",
+            unlockedChargingAnims = p[Keys.UNLOCKED_CHARGING_ANIMS] ?: setOf("reactor_core", "fan_spin_up"),
+            selectedAppIcon = p[Keys.SELECTED_APP_ICON] ?: "default",
+            unlockedAppIcons = p[Keys.UNLOCKED_APP_ICONS] ?: setOf("default", "matrix"),
+            selected4DWallpaper = p[Keys.SELECTED_4D_WALLPAPER] ?: "p4d_cyber_city",
+            unlocked4DWallpapers = p[Keys.UNLOCKED_4D_WALLPAPERS] ?: setOf("p4d_cyber_city"),
+            completedDeviceTests = p[Keys.COMPLETED_DEVICE_TESTS] ?: emptySet()
         )
     }
 
@@ -435,6 +463,81 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setChargingScreenEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.CHARGING_SCREEN_ENABLED] = enabled }
+    }
+
+    suspend fun setSelectedThemePack(packId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_THEME_PACK] = packId }
+    }
+
+    suspend fun unlockThemePack(packId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_THEME_PACKS] ?: setOf("cyber_pink", "ice_blue")).toMutableSet()
+            s.add(packId)
+            p[Keys.UNLOCKED_THEME_PACKS] = s
+            p[Keys.SELECTED_THEME_PACK] = packId
+        }
+    }
+
+    suspend fun setSelectedChargingAnim(animId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_CHARGING_ANIM] = animId }
+    }
+
+    suspend fun unlockChargingAnim(animId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_CHARGING_ANIMS] ?: setOf("reactor_core", "fan_spin_up")).toMutableSet()
+            s.add(animId)
+            p[Keys.UNLOCKED_CHARGING_ANIMS] = s
+            p[Keys.SELECTED_CHARGING_ANIM] = animId
+        }
+    }
+
+    suspend fun setSelectedAppIcon(iconId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_APP_ICON] = iconId }
+    }
+
+    suspend fun unlockAppIcon(iconId: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_APP_ICONS] ?: setOf("default", "matrix")).toMutableSet()
+            s.add(iconId)
+            p[Keys.UNLOCKED_APP_ICONS] = s
+            p[Keys.SELECTED_APP_ICON] = iconId
+        }
+    }
+
+    suspend fun setSelected4DWallpaper(id: String) {
+        context.dataStore.edit { it[Keys.SELECTED_4D_WALLPAPER] = id }
+    }
+
+    suspend fun unlock4DWallpaper(id: String) {
+        context.dataStore.edit { p ->
+            val s = (p[Keys.UNLOCKED_4D_WALLPAPERS] ?: setOf("p4d_cyber_city")).toMutableSet()
+            s.add(id)
+            p[Keys.UNLOCKED_4D_WALLPAPERS] = s
+            p[Keys.SELECTED_4D_WALLPAPER] = id
+        }
+    }
+
+    suspend fun recordDeviceTestCompleted(testId: String) {
+        context.dataStore.edit { p ->
+            val tests = (p[Keys.COMPLETED_DEVICE_TESTS] ?: emptySet()).toMutableSet()
+            val isNew = tests.add(testId)
+            p[Keys.COMPLETED_DEVICE_TESTS] = tests
+            val actions = (p[Keys.COMPLETED_ACTIONS] ?: emptySet()).toMutableSet()
+            val badges = (p[Keys.UNLOCKED_BADGES] ?: emptySet()).toMutableSet()
+            var addXp = if (isNew) 15 else 5
+            if (actions.add("device_test_1")) {
+                badges.add("device_tester")
+                addXp += 20
+            }
+            if (tests.size >= 3 && actions.add("device_test_inspector")) {
+                badges.add("hardware_inspector")
+                addXp += 35
+            }
+            p[Keys.COMPLETED_ACTIONS] = actions
+            p[Keys.UNLOCKED_BADGES] = badges
+            val doubleActive = System.currentTimeMillis() < (p[Keys.DOUBLE_XP_UNTIL] ?: 0L)
+            p[Keys.XP] = (p[Keys.XP] ?: 0) + (if (doubleActive) addXp * 2 else addXp)
+        }
     }
 
     suspend fun setLastAlertSentMs(nowMs: Long) = markAlertSent(nowMs)

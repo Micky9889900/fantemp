@@ -52,6 +52,7 @@ import com.frostcore.fantemp.domain.TempStatus
 import com.frostcore.fantemp.ui.components.NeonIconTile
 import com.frostcore.fantemp.ui.components.NeonIconType
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
+import com.frostcore.fantemp.ui.theme.LocalThemePack
 import com.frostcore.fantemp.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -250,11 +251,13 @@ fun AnimatedFanSwirlHero(
             }
         }
 
-        // True 3D Blender-rendered spinning pink-blade fan on aluminum heatsink
+        // True 3D Blender-rendered spinning fan tinted dynamically to the active ThemePack
+        val activePack = LocalThemePack.current
         Image(
             painter = painterResource(id = FAN_3D_FRAMES[frameIdx]),
             contentDescription = "3D spinning cooling fan",
             contentScale = ContentScale.Fit,
+            colorFilter = activePack.fanColorFilter(),
             modifier = Modifier
                 .fillMaxSize(0.84f)
                 .graphicsLayer {

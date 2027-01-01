@@ -47,6 +47,9 @@ import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
 import com.frostcore.fantemp.ui.screens.ToolsHubScreen
+import com.frostcore.fantemp.ui.screens.ChargingGalleryScreen
+import com.frostcore.fantemp.ui.screens.DeviceTestsScreen
+import com.frostcore.fantemp.ui.screens.ThemeStoreScreen
 import com.frostcore.fantemp.ui.screens.WallpapersScreen
 import com.frostcore.fantemp.ui.theme.FanTempTheme
 import com.frostcore.fantemp.ui.theme.LocalReduceMotion
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
             val settings by viewModel.settings.collectAsState()
             FanTempTheme(
                 themeMode = settings.themeMode,
+                themePackId = settings.selectedThemePack,
                 reduceMotionPref = settings.reduceMotion
             ) {
                 FanTempRoot(viewModel = viewModel)
@@ -85,7 +89,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security", "wallpapers")
+private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security", "wallpapers", "themes", "charging_gallery", "device_tests")
 private val MAIN_BANNER_ROUTES = setOf("home", "tools", "temperature", "battery", "reports", "settings")
 
 @Composable
@@ -215,6 +219,34 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                     WallpapersScreen(
                         settings = settings,
                         onUnlockWallpaper = { viewModel.unlockWallpaper(it) },
+                        onSelect4DWallpaper = { viewModel.setSelected4DWallpaper(it) },
+                        onUnlock4DWallpaper = { viewModel.unlock4DWallpaper(it) },
+                        onBack = leaveToolBack
+                    )
+                }
+                composable("themes") {
+                    ThemeStoreScreen(
+                        settings = settings,
+                        onSelectThemePack = { viewModel.setSelectedThemePack(it) },
+                        onUnlockThemePack = { viewModel.unlockThemePack(it) },
+                        onOpenWallpapers = { navController.navigate("wallpapers") { launchSingleTop = true } },
+                        onBack = leaveToolBack
+                    )
+                }
+                composable("charging_gallery") {
+                    ChargingGalleryScreen(
+                        uiState = uiState,
+                        settings = settings,
+                        onSelectAnim = { viewModel.setSelectedChargingAnim(it) },
+                        onUnlockAnim = { viewModel.unlockChargingAnim(it) },
+                        onSetChargingScreenEnabled = { viewModel.setChargingScreenEnabled(it) },
+                        onBack = leaveToolBack
+                    )
+                }
+                composable("device_tests") {
+                    DeviceTestsScreen(
+                        settings = settings,
+                        onRecordTestCompleted = { viewModel.recordDeviceTestCompleted(it) },
                         onBack = leaveToolBack
                     )
                 }
@@ -301,6 +333,9 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onUnlockChargingStyle = { viewModel.unlockChargingStyle(it) },
                         onActivateDoubleXp = { viewModel.activateDoubleXp() },
                         onGrantStreakFreeze = { viewModel.grantStreakFreeze() },
+                        onSelectAppIcon = { viewModel.setSelectedAppIcon(it) },
+                        onUnlockAppIcon = { viewModel.unlockAppIcon(it) },
+                        onOpenRoute = { route -> navController.navigate(route) { launchSingleTop = true } },
                         onScrollOffsetChange = { scrollOffsetPx = it }
                     )
                 }

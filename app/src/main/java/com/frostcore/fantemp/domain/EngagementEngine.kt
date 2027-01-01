@@ -163,6 +163,26 @@ object EngagementEngine {
             badgeId = "streak_7",
             xpReward = 50,
             isCompleted = { it.streakCount >= 7 || "streak_7" in it.unlockedBadges }
+        ),
+        MazeNode(
+            id = "device_test_1",
+            title = "Run a Device Test",
+            subtitle = "Check screen, touch, audio or sensors in Device Tests",
+            chapter = 3,
+            actionRoute = "device_tests",
+            badgeId = "device_tester",
+            xpReward = 20,
+            isCompleted = { it.completedDeviceTests.isNotEmpty() || "device_test_1" in it.completedActions }
+        ),
+        MazeNode(
+            id = "device_test_inspector",
+            title = "Hardware Inspector",
+            subtitle = "Complete 3 or more hardware checks in Device Tests",
+            chapter = 4,
+            actionRoute = "device_tests",
+            badgeId = "hardware_inspector",
+            xpReward = 35,
+            isCompleted = { it.completedDeviceTests.size >= 3 || "device_test_inspector" in it.completedActions }
         )
     )
 
@@ -174,6 +194,8 @@ object EngagementEngine {
         BadgeDef("night_owl", "Night Owl", "Checked temperature late at night", "moon", isSecret = true),
         BadgeDef("gamer", "Gamer", "Logged a live Gaming Heat session", "gamepad"),
         BadgeDef("data_nerd", "Data Nerd", "Inspected 24h temperature history", "chart"),
+        BadgeDef("device_tester", "Device Tester", "Completed your first real hardware diagnostic test", "shield"),
+        BadgeDef("hardware_inspector", "Hardware Inspector", "Completed 3+ real device hardware checks", "trophy"),
         BadgeDef("explorer", "Tool Explorer", "Tried every device monitor screen", "cpu"),
         BadgeDef("fan_master", "Turbo Spin", "Found the 7-tap 3D fan Easter egg", "fan", isSecret = true)
     )

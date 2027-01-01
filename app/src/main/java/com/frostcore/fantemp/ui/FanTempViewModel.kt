@@ -308,6 +308,27 @@ class FanTempViewModel(private val app: Application) : AndroidViewModel(app) {
     fun unlockChargingStyle(styleId: String) = viewModelScope.launch { prefs.unlockChargingStyle(styleId) }
     fun activateDoubleXp() = viewModelScope.launch { prefs.activateDoubleXp() }
     fun grantStreakFreeze() = viewModelScope.launch { prefs.grantStreakFreeze() }
+    fun setSelectedThemePack(packId: String) = viewModelScope.launch {
+        prefs.setSelectedThemePack(packId)
+        com.frostcore.fantemp.widget.WidgetRefreshHelper.refreshAll(getApplication())
+    }
+    fun unlockThemePack(packId: String) = viewModelScope.launch {
+        prefs.unlockThemePack(packId)
+        com.frostcore.fantemp.widget.WidgetRefreshHelper.refreshAll(getApplication())
+    }
+    fun setSelectedChargingAnim(animId: String) = viewModelScope.launch { prefs.setSelectedChargingAnim(animId) }
+    fun unlockChargingAnim(animId: String) = viewModelScope.launch { prefs.unlockChargingAnim(animId) }
+    fun setSelectedAppIcon(iconId: String) = viewModelScope.launch {
+        prefs.setSelectedAppIcon(iconId)
+        com.frostcore.fantemp.icons.AppIconManager.applyIcon(getApplication(), iconId)
+    }
+    fun unlockAppIcon(iconId: String) = viewModelScope.launch {
+        prefs.unlockAppIcon(iconId)
+        com.frostcore.fantemp.icons.AppIconManager.applyIcon(getApplication(), iconId)
+    }
+    fun setSelected4DWallpaper(id: String) = viewModelScope.launch { prefs.setSelected4DWallpaper(id) }
+    fun unlock4DWallpaper(id: String) = viewModelScope.launch { prefs.unlock4DWallpaper(id) }
+    fun recordDeviceTestCompleted(testId: String) = viewModelScope.launch { prefs.recordDeviceTestCompleted(testId) }
     fun unlockMysteryNode(nodeId: String, badgeId: String?) = viewModelScope.launch {
         val award = prefs.recordRealAction(nodeId, badgeId = badgeId, xpReward = 25)
         handleAward(award)

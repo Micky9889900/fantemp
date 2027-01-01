@@ -21,4 +21,15 @@
     <string name="home_wallpaper_explore">Explorer</string>
     <string name="tools_settings">Paramètres</string>
     <string name="tools_settings_subtitle">Unités, alertes, animations, thèmes et confidentialité</string>
+    <string name="theme_store_title">Boutique de Thèmes</string>
+    <string name="theme_store_subtitle">8 packs néon complets · ventilateur, cartes et widgets</string>
+    <string name="charging_gallery_title">Animations de Charge 3D</string>
+    <string name="charging_gallery_subtitle">8 effets en direct · batterie, état et température</string>
+    <string name="device_tests_title">Tests Matériels</string>
+    <string name="device_tests_subtitle">Écran, tactile, audio, vibration, capteurs et torche</string>
+    <string name="lw_parallax4d_desc">Fond animé 4D avec parallaxe multicouche</string>
+    <string name="widget_clock_label">FanTemp Horloge Néon</string>
+    <string name="widget_battery_label">FanTemp Anneau Batterie</string>
+    <string name="widget_storage_label">FanTemp Barre Stockage</string>
+    <string name="widget_combo_label">FanTemp Tableau Complet</string>
 </resources>

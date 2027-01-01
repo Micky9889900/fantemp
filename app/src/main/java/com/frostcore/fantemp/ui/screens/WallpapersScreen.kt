@@ -78,6 +78,9 @@ import com.frostcore.fantemp.ui.components.DashboardGlowCard
 import com.frostcore.fantemp.ui.components.MockupPillButton
 import com.frostcore.fantemp.wallpapers.LiveWallpaperItem
 import com.frostcore.fantemp.wallpapers.WallpaperItem
+import com.frostcore.fantemp.wallpapers.Parallax4DCatalog
+import com.frostcore.fantemp.wallpapers.Parallax4DItem
+import com.frostcore.fantemp.wallpapers.Parallax4DWallpaperService
 import com.frostcore.fantemp.wallpapers.WallpaperRepository
 import kotlinx.coroutines.launch
 
@@ -85,6 +88,8 @@ import kotlinx.coroutines.launch
 fun WallpapersScreen(
     settings: UserSettings,
     onUnlockWallpaper: (String) -> Unit,
+    onSelect4DWallpaper: (String) -> Unit = {},
+    onUnlock4DWallpaper: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -93,15 +98,16 @@ fun WallpapersScreen(
 
     val catalog = remember { WallpaperRepository.loadCatalog(ctx) }
     val categories = remember(catalog) {
-        listOf("All", "Live 3D") + catalog.map { it.category }.distinct()
+        listOf("All", "4D Parallax", "Live 3D") + catalog.map { it.category }.distinct()
     }
     var selectedCategory by remember { mutableStateOf("All") }
     var previewItem by remember { mutableStateOf<WallpaperItem?>(null) }
+    var preview4D by remember { mutableStateOf<Parallax4DItem?>(null) }
 
     val filtered = remember(catalog, selectedCategory) {
         when (selectedCategory) {
             "All" -> catalog
-            "Live 3D" -> emptyList()
+            "Live 3D", "4D Parallax" -> emptyList()
             else -> catalog.filter { it.category == selectedCategory }
         }
     }
@@ -131,7 +137,7 @@ fun WallpapersScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("3D & AI Wallpapers", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${catalog.size} cyber & 3D wallpapers + 5 Live 3D · 8 free", color = Color(0xFF9AB0DF), fontSize = 11.sp)
+                Text("${catalog.size} wallpapers + 6 4D Parallax + 5 Live 3D", color = Color(0xFF9AB0DF), fontSize = 11.sp)
             }
             Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFF00E5FF), modifier = Modifier.size(22.dp))
         }
@@ -181,6 +187,57 @@ fun WallpapersScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // 4D Layered Parallax Wallpapers section
+            if (selectedCategory == "4D Parallax") {
+                items(Parallax4DCatalog.all, key = { it.id }) { p4 ->
+                    val unlocked = p4.isFree || p4.id in settings.unlocked4DWallpapers
+                    val thumb = remember(p4.id) { Parallax4DCatalog.loadThumb(ctx, p4.id) }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(9f / 16f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF0E1638))
+                            .border(1.2.dp, if (unlocked) Color(0xCC00E5FF) else Color(0x99FF2EA6), RoundedCornerShape(14.dp))
+                            .clickable { preview4D = p4 }
+                    ) {
+                        if (thumb != null) {
+                            Image(bitmap = thumb.asImageBitmap(), contentDescription = p4.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xCC0B1A44))
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Text("4D", color = Color(0xFF00E5FF), fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (unlocked) Color(0xCC0A4B58) else Color(0xCC280E4A))
+                                .border(0.7.dp, if (unlocked) Color(0xFF28F0B4) else Color(0xFFFF49B8), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Text(if (p4.isFree) "FREE" else if (unlocked) "OPEN" else "AD", color = if (unlocked) Color(0xFF56FFD0) else Color.White, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE060A1D))))
+                                .padding(horizontal = 6.dp, vertical = 5.dp)
+                        ) {
+                            Text(p4.title, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
             // Live 3D Wallpapers section (shown on All & Live 3D tabs)
             if (selectedCategory == "Live 3D") {
                 item(span = { GridItemSpan(3) }) {
@@ -326,6 +383,116 @@ fun WallpapersScreen(
                 }
             }
         )
+    }
+
+    preview4D?.let { p4 ->
+        val unlocked = p4.isFree || p4.id in settings.unlocked4DWallpapers
+        Parallax4DPreviewDialog(
+            item = p4,
+            unlocked = unlocked,
+            onDismiss = { preview4D = null },
+            onWatchAd = {
+                if (activity != null) {
+                    AdManager.showRewarded(activity, onEarned = { onUnlock4DWallpaper(p4.id) })
+                }
+            },
+            onApply = {
+                onSelect4DWallpaper(p4.id)
+                launchLiveWallpaperChooser(ctx, Parallax4DWallpaperService::class.java.name)
+            }
+        )
+    }
+}
+
+@Composable
+private fun Parallax4DPreviewDialog(
+    item: Parallax4DItem,
+    unlocked: Boolean,
+    onDismiss: () -> Unit,
+    onWatchAd: () -> Unit,
+    onApply: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val layers = remember(item.id) { Parallax4DCatalog.loadLayers(ctx, item.id) }
+    var tiltX by remember { mutableFloatStateOf(0f) }
+    var tiltY by remember { mutableFloatStateOf(0f) }
+
+    DisposableEffect(Unit) {
+        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val accel = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(ev: SensorEvent) {
+                tiltX = (-ev.values[0] * 4.5f).coerceIn(-28f, 28f)
+                tiltY = (ev.values[1] * 3.5f).coerceIn(-28f, 28f)
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        if (accel != null) sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm?.unregisterListener(listener) }
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xF5040714))) {
+            if (layers != null) {
+                Image(
+                    bitmap = layers.bg.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = 1.12f; scaleY = 1.12f
+                        translationX = tiltX * 0.4f; translationY = tiltY * 0.4f
+                    }
+                )
+                Image(
+                    bitmap = layers.mid.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = 1.15f; scaleY = 1.15f
+                        translationX = tiltX * 0.95f; translationY = tiltY * 0.95f
+                    }
+                )
+                Image(
+                    bitmap = layers.fg.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = 1.18f; scaleY = 1.18f
+                        translationX = tiltX * 1.55f; translationY = tiltY * 1.55f
+                    }
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xAA081028))
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Close, "Close", tint = Color.White)
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE040714))))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(item.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("${item.subtitle} · Tilt your phone for 4D depth", color = Color(0xFFA8C6FF), fontSize = 12.sp)
+                MockupPillButton(
+                    text = if (unlocked) "Set 4D Live Wallpaper" else "Watch ad to unlock",
+                    onClick = if (unlocked) onApply else onWatchAd,
+                    height = 42.dp,
+                    fontSize = 13.sp
+                )
+            }
+        }
     }
 }
 

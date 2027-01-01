@@ -21,4 +21,15 @@
     <string name="home_wallpaper_explore">Jelajahi</string>
     <string name="tools_settings">Pengaturan</string>
     <string name="tools_settings_subtitle">Satuan, peringatan, gerakan, tema, dan privasi</string>
+    <string name="theme_store_title">Toko Tema</string>
+    <string name="theme_store_subtitle">8 paket tema neon lengkap · kipas, kartu &amp; widget</string>
+    <string name="charging_gallery_title">Animasi Pengisian 3D</string>
+    <string name="charging_gallery_subtitle">8 efek langsung · baterai %, status &amp; suhu</string>
+    <string name="device_tests_title">Tes Perangkat</string>
+    <string name="device_tests_subtitle">Layar, sentuhan, speaker, getaran &amp; sensor</string>
+    <string name="lw_parallax4d_desc">Wallpaper hidup paralaks 4D berlapis</string>
+    <string name="widget_clock_label">FanTemp Jam Neon</string>
+    <string name="widget_battery_label">FanTemp Cincin Baterai</string>
+    <string name="widget_storage_label">FanTemp Bilah Penyimpanan</string>
+    <string name="widget_combo_label">FanTemp Dasbor Gabungan</string>
 </resources>

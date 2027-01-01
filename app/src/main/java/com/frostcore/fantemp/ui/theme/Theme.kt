@@ -74,11 +74,13 @@ val MidnightBluePalette = FanTempPalette(
 )
 
 val LocalFanTempPalette = staticCompositionLocalOf { NeonDarkPalette }
+val LocalThemePack = staticCompositionLocalOf { ThemePacks.CYBER_PINK }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 @Composable
 fun FanTempTheme(
     themeMode: String = "neon_dark",
+    themePackId: String = "cyber_pink",
     reduceMotionPref: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -94,7 +96,12 @@ fun FanTempTheme(
         }.getOrDefault(false)
     }
     val reduceMotion = reduceMotionPref || systemRemoveAnim
-    val palette = if (themeMode == "midnight_blue") MidnightBluePalette else NeonDarkPalette
+    val pack = ThemePacks.byId(themePackId)
+    val palette = if (themePackId == "cyber_pink" && themeMode == "midnight_blue") {
+        MidnightBluePalette
+    } else {
+        pack.palette
+    }
     val scheme = darkColorScheme(
         primary = palette.neonCyan,
         secondary = palette.neonPurple,
@@ -107,6 +114,7 @@ fun FanTempTheme(
     )
     CompositionLocalProvider(
         LocalFanTempPalette provides palette,
+        LocalThemePack provides pack,
         LocalReduceMotion provides reduceMotion
     ) {
         MaterialTheme(colorScheme = scheme, content = content)

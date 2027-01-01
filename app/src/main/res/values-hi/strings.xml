@@ -21,4 +21,15 @@
     <string name="home_wallpaper_explore">देखें</string>
     <string name="tools_settings">सेटिंग्स</string>
     <string name="tools_settings_subtitle">इकाइयाँ, अलर्ट, एनिमेशन, थीम और गोपनीयता</string>
+    <string name="theme_store_title">थीम स्टोर</string>
+    <string name="theme_store_subtitle">8 फुल नियॉन थीम पैक · फैन, कार्ड और विजेट</string>
+    <string name="charging_gallery_title">3D चार्जिंग एनिमेशन</string>
+    <string name="charging_gallery_subtitle">8 लाइव इफेक्ट्स · बैटरी %, स्थिति और तापमान</string>
+    <string name="device_tests_title">डिवाइस टेस्ट</string>
+    <string name="device_tests_subtitle">स्क्रीन, टच, स्पीकर, वाइब्रेशन और सेंसर जांच</string>
+    <string name="lw_parallax4d_desc">मल्टी-लेयर 4D टिल्ट पैरालैक्स लाइव वॉलपेपर</string>
+    <string name="widget_clock_label">FanTemp नियॉन घड़ी</string>
+    <string name="widget_battery_label">FanTemp बैटरी रिंग</string>
+    <string name="widget_storage_label">FanTemp स्टोरेज बार</string>
+    <string name="widget_combo_label">FanTemp कॉम्बो डैशबोर्ड</string>
 </resources>
