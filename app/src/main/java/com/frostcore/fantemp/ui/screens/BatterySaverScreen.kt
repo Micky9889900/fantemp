@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostcore.fantemp.R
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.data.UserSettings
 import com.frostcore.fantemp.domain.formatTemp
@@ -34,8 +35,11 @@ import com.frostcore.fantemp.ui.components.ToolTopBar
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 import java.util.Locale
 
+/**
+ * BatterySaverScreen = honest Battery Monitor & system Battery Saver settings shortcut.
+ */
 @Composable
-fun BatteryScreen(
+fun BatterySaverScreen(
     uiState: DashboardUiState,
     settings: UserSettings,
     onBack: () -> Unit
@@ -69,7 +73,8 @@ fun BatteryScreen(
                             subtitle = b.statusLabel,
                             accentStart = p.statusNormal,
                             accentEnd = p.neonCyan,
-                            size = 132.dp
+                            ringArtRes = R.drawable.gauge_ring_cyan,
+                            size = 136.dp
                         )
                         Column(horizontalAlignment = Alignment.End) {
                             Text("Battery Temp", color = p.textSecondary, fontSize = 12.sp)
@@ -109,6 +114,7 @@ fun BatteryScreen(
                 GradientPillButton(
                     text = "Open Battery Saver Settings",
                     icon = Icons.Rounded.BatterySaver,
+                    pillBgRes = R.drawable.btn_pill_cyan,
                     onClick = {
                         val intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
                         val fallback = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)

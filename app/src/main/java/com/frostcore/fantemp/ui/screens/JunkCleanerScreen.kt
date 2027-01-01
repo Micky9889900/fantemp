@@ -2,44 +2,42 @@ package com.frostcore.fantemp.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostcore.fantemp.R
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.domain.formatBytes
 import com.frostcore.fantemp.ui.DashboardUiState
+import com.frostcore.fantemp.ui.animations.AnimatedNeonProgressBar
+import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.GradientPillButton
 import com.frostcore.fantemp.ui.components.NeonGlassCard
 import com.frostcore.fantemp.ui.components.NeonRingGauge
 import com.frostcore.fantemp.ui.components.ToolTopBar
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 
+/**
+ * JunkCleanerScreen = honest Storage Monitor & Android Storage Settings shortcut (no fake junk numbers).
+ */
 @Composable
-fun StorageScreen(
+fun JunkCleanerScreen(
     uiState: DashboardUiState,
     onBack: () -> Unit
 ) {
@@ -67,7 +65,8 @@ fun StorageScreen(
                             subtitle = "Used",
                             accentStart = p.neonCyan,
                             accentEnd = p.neonPurple,
-                            size = 132.dp
+                            ringArtRes = R.drawable.gauge_ring_purple,
+                            size = 136.dp
                         )
                         Column(horizontalAlignment = Alignment.End) {
                             Text("Free Space", color = p.textSecondary, fontSize = 12.sp)
@@ -79,37 +78,29 @@ fun StorageScreen(
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(12.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color.White.copy(alpha = 0.1f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth((st.usedPct / 100f).coerceIn(0.03f, 1f))
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Brush.horizontalGradient(listOf(p.neonCyan, p.neonPurple, p.neonPink)))
-                        )
-                    }
+                    AnimatedNeonProgressBar(progress = st.usedPct / 100f)
                 }
             }
 
             item {
                 NeonGlassCard {
-                    Text("Manage Storage", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Android lets you review large files, photos, and app caches directly in System Storage settings.",
-                        color = p.textSecondary,
-                        fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AssetIconBadge(R.drawable.ic_broom, "Storage Settings", size = 40.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Manage Storage Safely", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Review large files, media, and app storage directly in Android's built-in Storage Manager.",
+                                color = p.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
                     GradientPillButton(
-                        text = "Open Android Storage Settings",
-                        icon = Icons.Rounded.Storage,
+                        text = "Open Storage Settings",
+                        iconRes = R.drawable.ic_trash,
+                        pillBgRes = R.drawable.btn_pill_purple,
                         onClick = {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
                                 .onFailure { runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS)) } }

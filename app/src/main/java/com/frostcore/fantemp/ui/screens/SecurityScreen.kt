@@ -17,16 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +32,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostcore.fantemp.R
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.ui.DashboardUiState
+import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.NeonGlassCard
 import com.frostcore.fantemp.ui.components.ToolTopBar
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
@@ -67,11 +64,10 @@ fun SecurityScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Honest Disclaimer Banner
             item {
                 NeonGlassCard(borderStart = p.statusWarm, borderEnd = p.neonPurple) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Info, contentDescription = null, tint = p.statusWarm, modifier = Modifier.size(22.dp))
+                        AssetIconBadge(R.drawable.ic_info, "Not an antivirus", size = 38.dp)
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("Not an antivirus", color = p.statusWarm, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -85,29 +81,22 @@ fun SecurityScreen(
                 }
             }
 
-            // Unknown Sources Status
             item {
                 NeonGlassCard(borderStart = p.neonCyan, borderEnd = p.neonPurple) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Security, contentDescription = null, tint = p.neonCyan, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("Install Unknown Apps (FanTemp)", color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(
-                                    when (sec.canInstallUnknownSources) {
-                                        true -> "Allowed — review in Android settings"
-                                        false -> "Not allowed (recommended)"
-                                        null -> "Check in Android Security settings"
-                                    },
-                                    color = if (sec.canInstallUnknownSources == true) p.statusWarm else p.statusNormal,
-                                    fontSize = 12.sp
-                                )
-                            }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AssetIconBadge(R.drawable.ic_shield, "Unknown Sources", size = 38.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Install Unknown Apps (FanTemp)", color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                when (sec.canInstallUnknownSources) {
+                                    true -> "Allowed — review in Android settings"
+                                    false -> "Not allowed (recommended)"
+                                    null -> "Check in Android Security settings"
+                                },
+                                color = if (sec.canInstallUnknownSources == true) p.statusWarm else p.statusNormal,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

@@ -20,16 +20,19 @@ import com.frostcore.fantemp.domain.SecurityAppItem
 import com.frostcore.fantemp.domain.SecuritySnapshot
 import com.frostcore.fantemp.domain.StorageSnapshot
 import com.frostcore.fantemp.ui.DashboardUiState
+import com.frostcore.fantemp.ui.GamingHeatSessionState
 import com.frostcore.fantemp.ui.components.NeonBackground
 import com.frostcore.fantemp.ui.components.NeonBottomBar
-import com.frostcore.fantemp.ui.screens.AppsScreen
-import com.frostcore.fantemp.ui.screens.BatteryScreen
-import com.frostcore.fantemp.ui.screens.CpuRamScreen
+import com.frostcore.fantemp.ui.components.resolveScreenBackground
+import com.frostcore.fantemp.ui.screens.AppManagerScreen
+import com.frostcore.fantemp.ui.screens.BatterySaverScreen
+import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
+import com.frostcore.fantemp.ui.screens.CoolerScreen
+import com.frostcore.fantemp.ui.screens.GameBoosterScreen
 import com.frostcore.fantemp.ui.screens.HomeScreen
+import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
-import com.frostcore.fantemp.ui.screens.StorageScreen
-import com.frostcore.fantemp.ui.screens.TemperatureScreen
 import com.frostcore.fantemp.ui.theme.FanTempTheme
 import org.junit.Rule
 import org.junit.Test
@@ -111,7 +114,12 @@ class ScreenShotsTest {
         healthScore = 96,
         deltaFromLastC = -1.8f,
         appsLoaded = true,
-        securityLoaded = true
+        securityLoaded = true,
+        gamingSession = GamingHeatSessionState(
+            isRunning = true,
+            elapsedSeconds = 845,
+            samplesC = listOf(33.2f, 34.5f, 36.1f, 38.0f, 39.4f, 40.1f, 38.8f, 37.9f)
+        )
     )
 
     private val sampleSettings = UserSettings(
@@ -119,6 +127,7 @@ class ScreenShotsTest {
         alertEnabled = true,
         alertThresholdC = 42f,
         themeMode = "neon_dark",
+        backgroundStyle = "auto",
         streakCount = 5
     )
 
@@ -134,9 +143,10 @@ class ScreenShotsTest {
 
     private fun capture(name: String, route: String, content: @Composable () -> Unit) {
         val outDirPath = System.getProperty("fantemp.shots").orEmpty()
+        val bgRes = resolveScreenBackground(route, "auto")
         rule.setContent {
             FanTempTheme {
-                NeonBackground {
+                NeonBackground(backgroundRes = bgRes) {
                     Box(Modifier.fillMaxSize()) {
                         content()
                         Box(Modifier.align(Alignment.BottomCenter)) {
@@ -160,24 +170,24 @@ class ScreenShotsTest {
         HomeScreen(sampleState, sampleSettings, sampleHistory, {}, {})
     }
 
-    @Test fun shot02_temperature() = capture("02_temperature.png", "temperature") {
-        TemperatureScreen(sampleState, sampleSettings, sampleHistory, {}, {}, {}, {}, {})
+    @Test fun shot02_cooler() = capture("02_temperature.png", "temperature") {
+        CoolerScreen(sampleState, sampleSettings, sampleHistory, {}, {}, {}, {}, {})
     }
 
     @Test fun shot03_battery() = capture("03_battery.png", "battery") {
-        BatteryScreen(sampleState, sampleSettings, {})
+        BatterySaverScreen(sampleState, sampleSettings, {})
     }
 
     @Test fun shot04_cpu_ram() = capture("04_cpu_ram.png", "cpu_ram") {
-        CpuRamScreen(sampleState, {})
+        CPUMonitorScreen(sampleState, {})
     }
 
     @Test fun shot05_storage() = capture("05_storage.png", "storage") {
-        StorageScreen(sampleState, {})
+        JunkCleanerScreen(sampleState, {})
     }
 
     @Test fun shot06_apps() = capture("06_apps.png", "apps") {
-        AppsScreen(sampleState, {}, {})
+        AppManagerScreen(sampleState, {}, {})
     }
 
     @Test fun shot07_security() = capture("07_security.png", "security") {
@@ -185,6 +195,10 @@ class ScreenShotsTest {
     }
 
     @Test fun shot08_settings() = capture("08_settings.png", "settings") {
-        SettingsScreen(sampleSettings, {}, {}, {}, {})
+        SettingsScreen(sampleSettings, {}, {}, {}, {}, {})
+    }
+
+    @Test fun shot09_gaming_heat() = capture("09_gaming_heat.png", "gaming_heat") {
+        GameBoosterScreen(sampleState, sampleSettings, {}, {}, {})
     }
 }

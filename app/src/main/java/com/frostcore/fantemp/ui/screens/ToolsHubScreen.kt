@@ -1,5 +1,6 @@
 package com.frostcore.fantemp.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,27 +9,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Thermostat
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostcore.fantemp.R
+import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.NeonGlassCard
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 
@@ -36,12 +29,13 @@ import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 fun ToolsHubScreen(onOpenRoute: (String) -> Unit) {
     val p = LocalFanTempPalette.current
     val items = listOf(
-        Triple("Temperature Monitor", "Battery temp, history chart, alerts & tips", "temperature" to (Icons.Rounded.Thermostat to p.neonCyan)),
-        Triple("Battery Monitor", "Level, health, voltage, charging source & saver", "battery" to (Icons.Rounded.BatteryChargingFull to p.statusNormal)),
-        Triple("CPU & RAM", "Cores, frequencies, ABI, memory & device info", "cpu_ram" to (Icons.Rounded.Memory to p.neonPurple)),
-        Triple("Storage Monitor", "Total, used, free space & system storage", "storage" to (Icons.Rounded.Storage to p.neonBlue)),
-        Triple("App Manager", "Launcher apps, APK sizes, App Info & uninstall", "apps" to (Icons.Rounded.Apps to p.neonPink)),
-        Triple("Security Check", "Sensitive permissions & install sources (Not an antivirus)", "security" to (Icons.Rounded.Security to p.statusWarm))
+        Triple("Temperature Monitor", "Battery temp, history chart, alerts & tips", "temperature" to (R.drawable.ic_fan to p.neonCyan)),
+        Triple("Battery Monitor", "Level, health, voltage, charging source & saver", "battery" to (R.drawable.ic_battery to p.statusNormal)),
+        Triple("CPU & RAM", "Cores, frequencies, ABI, memory & device info", "cpu_ram" to (R.drawable.ic_chip to p.neonPurple)),
+        Triple("Storage Monitor", "Total, used, free space & system storage", "storage" to (R.drawable.ic_broom to p.neonBlue)),
+        Triple("Gaming Heat Log", "Start/stop session logger with peak & avg temp", "gaming_heat" to (R.drawable.ic_gamepad to p.neonPink)),
+        Triple("App Manager", "Launcher apps, APK sizes, App Info & uninstall", "apps" to (R.drawable.ic_folder to p.neonCyan)),
+        Triple("Security Check", "Sensitive permissions & install sources (Not an antivirus)", "security" to (R.drawable.ic_shield to p.statusWarm))
     )
 
     LazyColumn(
@@ -56,9 +50,9 @@ fun ToolsHubScreen(onOpenRoute: (String) -> Unit) {
         }
         items.forEach { (title, desc, meta) ->
             val (route, iconAccent) = meta
-            val (icon, accent) = iconAccent
+            val (iconRes, accent) = iconAccent
             item(key = route) {
-                ToolRowCard(title, desc, icon, accent) { onOpenRoute(route) }
+                ToolRowCard(title, desc, iconRes, accent) { onOpenRoute(route) }
             }
         }
     }
@@ -68,14 +62,14 @@ fun ToolsHubScreen(onOpenRoute: (String) -> Unit) {
 private fun ToolRowCard(
     title: String,
     desc: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     accent: Color,
     onClick: () -> Unit
 ) {
     val p = LocalFanTempPalette.current
     NeonGlassCard(borderStart = accent, borderEnd = p.borderPurple, onClick = onClick) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(28.dp))
+            AssetIconBadge(iconRes = iconRes, contentDescription = title, size = 44.dp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(title, color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)

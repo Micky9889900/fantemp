@@ -15,6 +15,7 @@ import com.frostcore.fantemp.domain.StorageSnapshot
 import com.frostcore.fantemp.domain.computeHealthScore
 import com.frostcore.fantemp.widget.FanTempWidgetProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +25,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+data class GamingHeatSessionState(
+    val isRunning: Boolean = false,
+    val elapsedSeconds: Int = 0,
+    val samplesC: List<Float> = emptyList()
+) {
+    val peakC: Float? get() = samplesC.maxOrNull()
+    val avgC: Float? get() = if (samplesC.isNotEmpty()) samplesC.average().toFloat() else null
+    val currentC: Float? get() = samplesC.lastOrNull()
+}
 
 data class DashboardUiState(
     val battery: BatterySnapshot = BatterySnapshot(
@@ -46,13 +57,15 @@ data class DashboardUiState(
     val isCheckingTemp: Boolean = false,
     val lastCheckedNote: String? = null,
     val appsLoaded: Boolean = false,
-    val securityLoaded: Boolean = false
+    val securityLoaded: Boolean = false,
+    val gamingSession: GamingHeatSessionState = GamingHeatSessionState()
 )
 
 class FanTempViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as FanTempApp
     private val dao = app.database.tempSampleDao()
     val prefs = app.preferences
+    private var gamingJob: Job? = null
 
     val settings: StateFlow<UserSettings> = prefs.settingsFlow.stateIn(
         viewModelScope,
@@ -160,6 +173,46 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun toggleGamingSession() {
+        if (_uiState.value.gamingSession.isRunning) {
+            gamingJob?.cancel()
+            gamingJob = null
+            _uiState.update { it.copy(gamingSession = it.gamingSession.copy(isRunning = false)) }
+        } else {
+            val initialTemp = DeviceMonitor.readBatterySnapshot(app).tempC
+            _uiState.update {
+                it.copy(
+                    gamingSession = GamingHeatSessionState(
+                        isRunning = true,
+                        elapsedSeconds = 0,
+                        samplesC = listOf(initialTemp)
+                    )
+                )
+            }
+            gamingJob?.cancel()
+            gamingJob = viewModelScope.launch(Dispatchers.IO) {
+                var sec = 0
+                while (isActive) {
+                    delay(1000L)
+                    sec += 1
+                    val shouldSample = sec % 3 == 0
+                    val nextTemp = if (shouldSample) DeviceMonitor.readBatterySnapshot(app).tempC else null
+                    _uiState.update { st ->
+                        val gs = st.gamingSession
+                        val updatedSamples = if (nextTemp != null) (gs.samplesC + nextTemp).takeLast(120) else gs.samplesC
+                        st.copy(gamingSession = gs.copy(elapsedSeconds = sec, samplesC = updatedSamples))
+                    }
+                }
+            }
+        }
+    }
+
+    fun resetGamingSession() {
+        gamingJob?.cancel()
+        gamingJob = null
+        _uiState.update { it.copy(gamingSession = GamingHeatSessionState()) }
+    }
+
     fun loadAppsIfNeeded(force: Boolean = false) {
         if (_uiState.value.appsLoaded && !force) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -184,5 +237,6 @@ class FanTempViewModel(application: Application) : AndroidViewModel(application)
     fun setAlertEnabled(v: Boolean) = viewModelScope.launch { prefs.setAlertEnabled(v) }
     fun setAlertThresholdC(v: Float) = viewModelScope.launch { prefs.setAlertThresholdC(v) }
     fun setThemeMode(mode: String) = viewModelScope.launch { prefs.setThemeMode(mode) }
+    fun setBackgroundStyle(style: String) = viewModelScope.launch { prefs.setBackgroundStyle(style) }
     fun unlock24hHistory() = viewModelScope.launch { prefs.unlock24hHistory() }
 }

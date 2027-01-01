@@ -25,14 +25,16 @@ import com.frostcore.fantemp.ads.AnchoredBannerAd
 import com.frostcore.fantemp.ui.FanTempViewModel
 import com.frostcore.fantemp.ui.components.NeonBackground
 import com.frostcore.fantemp.ui.components.NeonBottomBar
-import com.frostcore.fantemp.ui.screens.AppsScreen
-import com.frostcore.fantemp.ui.screens.BatteryScreen
-import com.frostcore.fantemp.ui.screens.CpuRamScreen
+import com.frostcore.fantemp.ui.components.resolveScreenBackground
+import com.frostcore.fantemp.ui.screens.AppManagerScreen
+import com.frostcore.fantemp.ui.screens.BatterySaverScreen
+import com.frostcore.fantemp.ui.screens.CPUMonitorScreen
+import com.frostcore.fantemp.ui.screens.CoolerScreen
+import com.frostcore.fantemp.ui.screens.GameBoosterScreen
 import com.frostcore.fantemp.ui.screens.HomeScreen
+import com.frostcore.fantemp.ui.screens.JunkCleanerScreen
 import com.frostcore.fantemp.ui.screens.SecurityScreen
 import com.frostcore.fantemp.ui.screens.SettingsScreen
-import com.frostcore.fantemp.ui.screens.StorageScreen
-import com.frostcore.fantemp.ui.screens.TemperatureScreen
 import com.frostcore.fantemp.ui.screens.ToolsHubScreen
 import com.frostcore.fantemp.ui.theme.FanTempTheme
 
@@ -67,7 +69,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "apps", "security")
+private val TOOL_ROUTES = setOf("temperature", "battery", "cpu_ram", "storage", "gaming_heat", "apps", "security")
 private val MAIN_BANNER_ROUTES = setOf("home", "tools", "temperature", "battery", "settings")
 
 @Composable
@@ -97,7 +99,9 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
         BackHandler(onBack = leaveToolBack)
     }
 
-    NeonBackground {
+    val bgRes = resolveScreenBackground(currentRoute, settings.backgroundStyle)
+
+    NeonBackground(backgroundRes = bgRes) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
@@ -121,7 +125,7 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                     })
                 }
                 composable("temperature") {
-                    TemperatureScreen(
+                    CoolerScreen(
                         uiState = uiState,
                         settings = settings,
                         samples24h = samples24h,
@@ -133,20 +137,29 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                     )
                 }
                 composable("battery") {
-                    BatteryScreen(
+                    BatterySaverScreen(
                         uiState = uiState,
                         settings = settings,
                         onBack = leaveToolBack
                     )
                 }
                 composable("cpu_ram") {
-                    CpuRamScreen(uiState = uiState, onBack = leaveToolBack)
+                    CPUMonitorScreen(uiState = uiState, onBack = leaveToolBack)
                 }
                 composable("storage") {
-                    StorageScreen(uiState = uiState, onBack = leaveToolBack)
+                    JunkCleanerScreen(uiState = uiState, onBack = leaveToolBack)
+                }
+                composable("gaming_heat") {
+                    GameBoosterScreen(
+                        uiState = uiState,
+                        settings = settings,
+                        onToggleSession = { viewModel.toggleGamingSession() },
+                        onResetSession = { viewModel.resetGamingSession() },
+                        onBack = leaveToolBack
+                    )
                 }
                 composable("apps") {
-                    AppsScreen(
+                    AppManagerScreen(
                         uiState = uiState,
                         onLoadApps = { viewModel.loadAppsIfNeeded() },
                         onBack = leaveToolBack
@@ -165,7 +178,8 @@ fun FanTempRoot(viewModel: FanTempViewModel) {
                         onSetUseFahrenheit = { viewModel.setUseFahrenheit(it) },
                         onSetAlertEnabled = { viewModel.setAlertEnabled(it) },
                         onSetAlertThresholdC = { viewModel.setAlertThresholdC(it) },
-                        onSetThemeMode = { viewModel.setThemeMode(it) }
+                        onSetThemeMode = { viewModel.setThemeMode(it) },
+                        onSetBackgroundStyle = { viewModel.setBackgroundStyle(it) }
                     )
                 }
             }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,13 +52,15 @@ import kotlin.math.roundToInt
 
 private const val PRIVACY_URL = "https://micky9889900.github.io/fantemp-privacy.html"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
     onSetUseFahrenheit: (Boolean) -> Unit,
     onSetAlertEnabled: (Boolean) -> Unit,
     onSetAlertThresholdC: (Float) -> Unit,
-    onSetThemeMode: (String) -> Unit
+    onSetThemeMode: (String) -> Unit,
+    onSetBackgroundStyle: (String) -> Unit
 ) {
     val p = LocalFanTempPalette.current
     val ctx = LocalContext.current
@@ -74,10 +78,9 @@ fun SettingsScreen(
     ) {
         item {
             Text("Settings", color = p.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Units, alerts, appearance, and privacy", color = p.textSecondary, fontSize = 13.sp)
+            Text("Units, alerts, neon backgrounds, and privacy", color = p.textSecondary, fontSize = 13.sp)
         }
 
-        // Temperature Unit
         item {
             NeonGlassCard {
                 Row(
@@ -97,7 +100,6 @@ fun SettingsScreen(
             }
         }
 
-        // Alert Threshold
         item {
             NeonGlassCard {
                 Row(
@@ -138,10 +140,34 @@ fun SettingsScreen(
             }
         }
 
-        // Theme
+        // Background Art Picker
         item {
             NeonGlassCard {
-                Text("Theme", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Screen Background Art", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Rotate automatically per screen or pick your favorite neon wallpaper", color = p.textSecondary, fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "auto" to "Auto (Per Screen)",
+                        "galaxy" to "Galaxy",
+                        "circuit" to "Circuit",
+                        "portal" to "Portal",
+                        "crystals" to "Ice Crystals",
+                        "wave" to "Neon Wave",
+                        "nebula" to "Nebula"
+                    ).forEach { (key, label) ->
+                        UnitChip(label, settings.backgroundStyle == key) { onSetBackgroundStyle(key) }
+                    }
+                }
+            }
+        }
+
+        item {
+            NeonGlassCard {
+                Text("Theme Accent", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     UnitChip("Neon Dark", settings.themeMode == "neon_dark") { onSetThemeMode("neon_dark") }
@@ -150,7 +176,6 @@ fun SettingsScreen(
             }
         }
 
-        // Privacy & About
         item {
             NeonGlassCard {
                 Text("Privacy & About", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -188,13 +213,13 @@ private fun UnitChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = label,
         color = if (selected) p.neonCyan else p.textSecondary,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(if (selected) p.neonCyan.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
             .border(1.dp, if (selected) p.neonCyan else Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }

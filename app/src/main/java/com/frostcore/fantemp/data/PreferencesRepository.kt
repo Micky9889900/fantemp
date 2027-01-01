@@ -22,6 +22,7 @@ data class UserSettings(
     val alertEnabled: Boolean = false,
     val alertThresholdC: Float = 42f,
     val themeMode: String = "neon_dark",
+    val backgroundStyle: String = "auto",
     val streakCount: Int = 1,
     val lastCheckEpochDay: Long = 0L,
     val unlocked24hUntilMs: Long = 0L,
@@ -35,6 +36,7 @@ class PreferencesRepository(private val context: Context) {
         val ALERT_ENABLED = booleanPreferencesKey("alert_enabled")
         val ALERT_THRESHOLD_C = floatPreferencesKey("alert_threshold_c")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val BACKGROUND_STYLE = stringPreferencesKey("background_style")
         val STREAK_COUNT = intPreferencesKey("streak_count")
         val LAST_CHECK_EPOCH_DAY = longPreferencesKey("last_check_epoch_day")
         val UNLOCKED_24H_UNTIL_MS = longPreferencesKey("unlocked_24h_until_ms")
@@ -49,6 +51,7 @@ class PreferencesRepository(private val context: Context) {
             alertEnabled = p[Keys.ALERT_ENABLED] ?: false,
             alertThresholdC = p[Keys.ALERT_THRESHOLD_C] ?: 42f,
             themeMode = p[Keys.THEME_MODE] ?: "neon_dark",
+            backgroundStyle = p[Keys.BACKGROUND_STYLE] ?: "auto",
             streakCount = p[Keys.STREAK_COUNT] ?: 1,
             lastCheckEpochDay = p[Keys.LAST_CHECK_EPOCH_DAY] ?: 0L,
             unlocked24hUntilMs = p[Keys.UNLOCKED_24H_UNTIL_MS] ?: 0L,
@@ -73,6 +76,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: String) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode }
+    }
+
+    suspend fun setBackgroundStyle(style: String) {
+        context.dataStore.edit { it[Keys.BACKGROUND_STYLE] = style }
     }
 
     suspend fun unlock24hHistory(durationMs: Long = 24L * 60L * 60L * 1000L) {

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,9 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerOff
-import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -51,10 +50,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.frostcore.fantemp.R
 import com.frostcore.fantemp.ads.AdManager
 import com.frostcore.fantemp.ads.NeonNativeAdCard
 import com.frostcore.fantemp.data.TempSampleEntity
@@ -62,8 +63,10 @@ import com.frostcore.fantemp.data.UserSettings
 import com.frostcore.fantemp.domain.formatTemp
 import com.frostcore.fantemp.domain.formatTempDelta
 import com.frostcore.fantemp.ui.DashboardUiState
+import com.frostcore.fantemp.ui.animations.AnimatedCrystalSparkle
+import com.frostcore.fantemp.ui.animations.AnimatedFanSwirlHero
+import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.GradientPillButton
-import com.frostcore.fantemp.ui.components.HeroFanIllustration
 import com.frostcore.fantemp.ui.components.NeonGlassCard
 import com.frostcore.fantemp.ui.components.TempLineChart
 import com.frostcore.fantemp.ui.components.TempStatusBadge
@@ -71,8 +74,11 @@ import com.frostcore.fantemp.ui.components.ToolTopBar
 import com.frostcore.fantemp.ui.theme.LocalFanTempPalette
 import kotlin.math.roundToInt
 
+/**
+ * CoolerScreen = honest Temperature Monitor screen (no fake cooling claims).
+ */
 @Composable
-fun TemperatureScreen(
+fun CoolerScreen(
     uiState: DashboardUiState,
     settings: UserSettings,
     samples24h: List<TempSampleEntity>,
@@ -85,7 +91,7 @@ fun TemperatureScreen(
     val p = LocalFanTempPalette.current
     val context = LocalContext.current
     val activity = context as? Activity
-    var selectedTab by remember { mutableIntStateOf(0) } // 0=1h, 1=6h, 2=24h
+    var selectedTab by remember { mutableIntStateOf(0) }
     var unlockMessage by remember { mutableStateOf<String?>(null) }
 
     val is24hUnlocked = System.currentTimeMillis() < settings.unlocked24hUntilMs
@@ -102,9 +108,7 @@ fun TemperatureScreen(
 
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        onSetAlertEnabled(granted)
-    }
+    ) { granted -> onSetAlertEnabled(granted) }
 
     val deltaText = uiState.deltaFromLastC?.let { formatTempDelta(it, settings.useFahrenheit) }
 
@@ -119,14 +123,13 @@ fun TemperatureScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero Fan + Readings
             item {
                 NeonGlassCard(borderStart = p.neonCyan, borderEnd = p.neonPink) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        HeroFanIllustration(scanning = uiState.isCheckingTemp, size = 148.dp)
+                        AnimatedFanSwirlHero(scanning = uiState.isCheckingTemp, size = 148.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Battery Sensor", color = p.textSecondary, fontSize = 12.sp)
@@ -149,9 +152,8 @@ fun TemperatureScreen(
                         }
                     }
 
-                    // Show CPU temp ONLY when readable & sane
                     if (uiState.cpuTempC != null) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -161,7 +163,11 @@ fun TemperatureScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("CPU Thermal Sensor", color = p.textSecondary, fontSize = 13.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(painter = painterResource(R.drawable.ic_thermometer_pink), contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("CPU Thermal Sensor", color = p.textSecondary, fontSize = 13.sp)
+                            }
                             Text(
                                 text = formatTemp(uiState.cpuTempC, settings.useFahrenheit),
                                 color = p.neonCyan,
@@ -171,17 +177,18 @@ fun TemperatureScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    AnimatedCrystalSparkle(height = 36.dp)
+                    Spacer(Modifier.height(8.dp))
                     GradientPillButton(
                         text = if (uiState.isCheckingTemp) "Reading Sensors..." else "Check Temperature",
-                        icon = Icons.Rounded.Thermostat,
+                        iconRes = R.drawable.ic_snowflake,
                         loading = uiState.isCheckingTemp,
                         onClick = onCheckTemperature
                     )
                 }
             }
 
-            // History Chart Card with 1h / 6h / 24h tabs
+            // History Chart Card
             item {
                 NeonGlassCard {
                     Row(
@@ -213,7 +220,6 @@ fun TemperatureScreen(
                                                         unlockMessage = "24h history unlocked for 24 hours!"
                                                     },
                                                     onUnavailable = {
-                                                        // If no ad is loaded (e.g. offline), inform user honestly
                                                         unlockMessage = "Watch a short ad when online to unlock 24h history."
                                                     }
                                                 )
@@ -246,6 +252,7 @@ fun TemperatureScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     TempLineChart(tempsC = filteredSamples, useFahrenheit = settings.useFahrenheit)
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = "${filteredSamples.size} recorded reading(s) · Background sampling every 15 min",
                         color = p.textSecondary,
@@ -263,7 +270,7 @@ fun TemperatureScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = p.statusWarm, modifier = Modifier.size(22.dp))
+                            AssetIconBadge(R.drawable.ic_bell, "Temperature Alert", size = 38.dp)
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("Temperature Alert", color = p.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -299,7 +306,7 @@ fun TemperatureScreen(
                 }
             }
 
-            // Honest Cooling Tips
+            // Practical Tips
             item {
                 NeonGlassCard {
                     Text("Practical Tips", color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -317,10 +324,7 @@ fun TemperatureScreen(
                 }
             }
 
-            // Native Ad on result screen
-            item {
-                NeonNativeAdCard()
-            }
+            item { NeonNativeAdCard() }
         }
     }
 }

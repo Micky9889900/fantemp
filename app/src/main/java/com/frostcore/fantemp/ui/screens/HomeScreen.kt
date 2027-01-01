@@ -1,5 +1,6 @@
 package com.frostcore.fantemp.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,14 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,8 +42,9 @@ import com.frostcore.fantemp.domain.formatBytes
 import com.frostcore.fantemp.domain.formatTemp
 import com.frostcore.fantemp.domain.formatTempDelta
 import com.frostcore.fantemp.ui.DashboardUiState
+import com.frostcore.fantemp.ui.animations.AnimatedFanSwirlHero
+import com.frostcore.fantemp.ui.components.AssetIconBadge
 import com.frostcore.fantemp.ui.components.GradientPillButton
-import com.frostcore.fantemp.ui.components.HeroFanIllustration
 import com.frostcore.fantemp.ui.components.NeonGlassCard
 import com.frostcore.fantemp.ui.components.TempLineChart
 import com.frostcore.fantemp.ui.components.TempStatusBadge
@@ -85,9 +79,9 @@ fun HomeScreen(
                         painter = painterResource(id = R.drawable.nav_fan_badge),
                         contentDescription = "FanTemp",
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .border(1.2.dp, p.neonCyan.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                            .border(1.2.dp, p.neonCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
                     )
                     Spacer(Modifier.width(10.dp))
                     Column {
@@ -97,13 +91,9 @@ fun HomeScreen(
                 }
                 IconButton(
                     onClick = { onOpenRoute("settings") },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(p.cardBg)
-                        .border(1.dp, p.borderCyan.copy(alpha = 0.5f), CircleShape)
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = p.textPrimary)
+                    AssetIconBadge(R.drawable.ic_gear, "Settings", size = 40.dp)
                 }
             }
         }
@@ -118,7 +108,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HeroFanIllustration(scanning = uiState.isCheckingTemp, size = 140.dp)
+                    AnimatedFanSwirlHero(scanning = uiState.isCheckingTemp, size = 144.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Battery Temp", color = p.textSecondary, fontSize = 12.sp)
@@ -156,7 +146,7 @@ fun HomeScreen(
 
                 GradientPillButton(
                     text = if (uiState.isCheckingTemp) "Checking Sensors..." else "Check Temperature",
-                    icon = Icons.Rounded.Thermostat,
+                    iconRes = R.drawable.ic_thermometer_blue,
                     loading = uiState.isCheckingTemp,
                     onClick = onCheckTemperature
                 )
@@ -172,7 +162,7 @@ fun HomeScreen(
             }
         }
 
-        // Health Score & Daily Streak Bar
+        // Health Score & Daily Streak
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -214,7 +204,7 @@ fun HomeScreen(
             }
         }
 
-        // Dashboard Tiles Grid (2 columns x 3 rows)
+        // Dashboard Tiles Grid using sliced neon icons
         item {
             Text("Device Monitors", color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
@@ -224,7 +214,7 @@ fun HomeScreen(
                     title = "Temperature",
                     value = formatTemp(uiState.battery.tempC, settings.useFahrenheit),
                     subtitle = uiState.battery.tempStatus.label,
-                    icon = Icons.Rounded.Thermostat,
+                    iconRes = R.drawable.ic_fan,
                     accent = p.neonCyan,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenRoute("temperature") }
@@ -233,7 +223,7 @@ fun HomeScreen(
                     title = "Battery",
                     value = "${uiState.battery.levelPct}%",
                     subtitle = uiState.battery.statusLabel,
-                    icon = Icons.Rounded.BatteryChargingFull,
+                    iconRes = R.drawable.ic_battery,
                     accent = p.statusNormal,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenRoute("battery") }
@@ -246,7 +236,7 @@ fun HomeScreen(
                     title = "CPU & RAM",
                     value = "${uiState.cpuRam.coreCount} Cores",
                     subtitle = "${uiState.cpuRam.ramUsedPct}% RAM used",
-                    icon = Icons.Rounded.Memory,
+                    iconRes = R.drawable.ic_chip,
                     accent = p.neonPurple,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenRoute("cpu_ram") }
@@ -255,7 +245,7 @@ fun HomeScreen(
                     title = "Storage",
                     value = formatBytes(uiState.storage.freeBytes),
                     subtitle = "Free of ${formatBytes(uiState.storage.totalBytes)}",
-                    icon = Icons.Rounded.Storage,
+                    iconRes = R.drawable.ic_broom,
                     accent = p.neonBlue,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenRoute("storage") }
@@ -265,23 +255,50 @@ fun HomeScreen(
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DashboardTile(
-                    title = "Apps",
-                    value = if (uiState.appsLoaded) "${uiState.apps.size} apps" else "View apps",
-                    subtitle = "App Info & Uninstall",
-                    icon = Icons.Rounded.Apps,
+                    title = "Gaming Heat",
+                    value = if (uiState.gamingSession.isRunning) "Logging" else "Session Log",
+                    subtitle = "Peak & avg temp",
+                    iconRes = R.drawable.ic_gamepad,
                     accent = p.neonPink,
                     modifier = Modifier.weight(1f),
-                    onClick = { onOpenRoute("apps") }
+                    onClick = { onOpenRoute("gaming_heat") }
                 )
                 DashboardTile(
                     title = "Security Check",
                     value = "Permissions",
                     subtitle = "Not an antivirus",
-                    icon = Icons.Rounded.Security,
+                    iconRes = R.drawable.ic_shield,
                     accent = p.statusWarm,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenRoute("security") }
                 )
+            }
+        }
+        item {
+            NeonGlassCard(
+                borderStart = p.neonCyan,
+                borderEnd = p.neonPink,
+                onClick = { onOpenRoute("apps") }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AssetIconBadge(R.drawable.ic_folder, "App Manager", size = 44.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("App Manager", color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (uiState.appsLoaded) "${uiState.apps.size} launcher apps · App Info & Uninstall"
+                                else "Inspect installed apps, sizes & uninstall",
+                                color = p.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -292,7 +309,7 @@ private fun DashboardTile(
     title: String,
     value: String,
     subtitle: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     accent: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -300,24 +317,15 @@ private fun DashboardTile(
     val p = LocalFanTempPalette.current
     NeonGlassCard(
         modifier = modifier,
-        borderStart = accent.copy(alpha = 0.8f),
-        borderEnd = p.borderPurple.copy(alpha = 0.5f),
+        borderStart = accent.copy(alpha = 0.85f),
+        borderEnd = p.borderPurple.copy(alpha = 0.55f),
         onClick = onClick
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.18f))
-                .border(1.dp, accent.copy(alpha = 0.7f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(20.dp))
-        }
+        AssetIconBadge(iconRes = iconRes, contentDescription = title, size = 44.dp)
         Spacer(Modifier.height(10.dp))
         Text(title, color = p.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(2.dp))
-        Text(value, color = p.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        Text(value, color = p.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
         Text(subtitle, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
