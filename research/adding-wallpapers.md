@@ -27,7 +27,7 @@ PY
 Copy `wp_82.webp` into `wallpapers/wp_82.webp` in `Micky9889900/fantemp-wallpapers`, commit, and push to `main`.
 Its raw URL will automatically be:
 ```
-https://raw.githubusercontent.com/Micky9889900/fantemp-wallpapers/main/wallpapers/wp_82.webp
+https://cdn.jsdelivr.net/gh/Micky9889900/fantemp-wallpapers@<commit>/wallpapers/wp_82.webp
 ```
 
 ### 3. Add the Thumbnail to the FanTemp App
@@ -46,7 +46,7 @@ Open `/workspace/fantemp/app/src/main/assets/wallpapers_catalog.json` and add a 
     "title": "Neon Dragon Rig",
     "category": "Gaming Setups",
     "isFree": false,
-    "remoteUrl": "https://raw.githubusercontent.com/Micky9889900/fantemp-wallpapers/main/wallpapers/wp_82.webp"
+    "remoteUrl": "https://cdn.jsdelivr.net/gh/Micky9889900/fantemp-wallpapers@<commit>/wallpapers/wp_82.webp"
   }
 ```
 
@@ -71,3 +71,13 @@ Use any existing category (or add a new one — category chips are built dynamic
 
 ### 6. Rebuild & Verify
 Run `./gradlew clean assembleRelease bundleRelease testDebugUnitTest` — the new wallpaper appears immediately in the gallery, Home card count updates automatically (`catalog.size`), and no copyrighted logos or brands should be included.
+
+---
+
+## v1.3.0 catalog notes
+
+- The catalog now has 524 wallpapers: the 24 originals (`wp_01`–`wp_24`) plus 500 new ones named `<style>_<nn>`.
+- `category` is a stable key: cyber, gaming, fan, circuit, fireice, galaxy, mecha, abstract, anime_warrior, sportscar, skull, dragon, wolf, samurai, hacker, synthwave, lava, ice, amoled, gamer_girl. Display names come from `wp_cat_<key>` strings in all 8 languages.
+- `isNew: true` shows the NEW badge.
+- Free rule: the first 2 entries of each category are free. Keep `isFree` in sync with that order.
+- `remoteUrl` uses the jsDelivr CDN pinned to a commit of fantemp-wallpapers.

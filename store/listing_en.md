@@ -7,7 +7,7 @@ FanTemp: Phone Temperature
 Real phone temperature, CPU temp, overheat alert, floating monitor & 3D walls.
 
 **Full Description:**
-FanTemp: Phone Temperature is an honest, real-time phone temperature and hardware thermal monitor for Android, paired with 80+ original 3D & AI cyber wallpapers.
+FanTemp: Phone Temperature is an honest, real-time phone temperature and hardware thermal monitor for Android, paired with 500+ neon, gaming & cyber wallpapers.
 
 REAL SENSOR MONITORING (NO FAKE CLAIMS)
 • Phone temperature & battery temperature read live from Android's battery sensors
@@ -23,9 +23,9 @@ BUILT FOR GAMERS & POWER USERS
 • Gaming Heat Log: track live session temperature, peak & average while playing
 • Storage Monitor, App Manager & honest Security Check (permission audit — not an antivirus)
 
-80+ 3D & AI CYBER WALLPAPERS + 5 LIVE 3D WALLPAPERS
-• Categories: Gaming Setups, Cyberpunk City, Cyber Warriors & Mechs, Neon Supercars, Synthwave, Esports Neon, Hacker & Matrix, Sci-Fi HUD, Robots & AI, Glitch Art, Neon Fans, Ice & Frost, Circuit Maze, Galaxy, Nebula, Liquid Glass & Dark AMOLED
-• 8 wallpapers + 1 Live 3D Fan wallpaper are completely free; all others unlock permanently via optional rewarded ads — no paywall!
+500+ NEON, GAMING & CYBER WALLPAPERS + 5 LIVE 3D WALLPAPERS
+• 20 categories: Cyber City, Gaming Setup, Neon Fan, Circuit Tech, Fire & Ice, Space Galaxy, Mecha Robot, Abstract Neon, Anime Warrior, Sports Car, Dark Skull, Neon Dragon, Neon Beasts, Cyber Samurai, Hacker Matrix, Retro Synthwave, Lava, Ice Crystal, Minimal AMOLED & Gamer Girl
+• The first 2 wallpapers in every category (40 total) + 1 Live 3D Fan wallpaper are completely free; all others unlock permanently via optional rewarded ads — no paywall!
 • 3D parallax tilt preview, 1-tap apply to Home/Lock/Both, or save to gallery.
 
 ### New in v1.2.0 — Personalization & Hardware Diagnostics
@@ -34,4 +34,9 @@ BUILT FOR GAMERS & POWER USERS
 - **Neon Widget Pack**: 2×1 Temperature, 4×1 Neon Digital Clock & Date, 2×2 Battery Ring, 4×1 Storage Bar, and 4×2 Combo Dashboard widgets that follow your active theme.
 - **Alternate App Icons**: 6 neon launcher icon variants derived from the original FanTemp artwork.
 - **Device Tests Hub**: Honest hardware checks for Screen & Dead Pixels, Touch & Multitouch, Speaker & Earpiece test tones (not a speaker cleaner), Vibration patterns, Live Sensors (Accelerometer, Gyroscope, Magnetometer, Light, Proximity), Flashlight torch, and Volume Buttons — with shareable Pass/Fail summary reports.
-- **4D Parallax Wallpapers**: 6 multi-layer tilt parallax live wallpapers with battery-efficient gyro/accelerometer sampling only while visible.
+- **4D Parallax Wallpapers**: 20 multi-layer tilt parallax live wallpapers with battery-efficient gyro/accelerometer sampling only while visible.
+
+### New in v1.3.0 — 500+ Wallpapers
+- **500+ neon, gaming & cyber wallpapers** in 20 categories, with category tabs, New badges and fast lazy-loaded thumbnails. Full images download only when you open them.
+- **20 4D Parallax Wallpapers**: 14 new multi-layer tilt packs.
+- **Reactor Core fix**: the charging rings no longer overlap the temperature text.

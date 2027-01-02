@@ -21,7 +21,8 @@ data class WallpaperItem(
     val title: String,
     val category: String,
     val isFree: Boolean,
-    val remoteUrl: String
+    val remoteUrl: String,
+    val isNew: Boolean = false
 )
 
 data class LiveWallpaperItem(
@@ -85,7 +86,8 @@ object WallpaperRepository {
                             title = o.getString("title"),
                             category = o.getString("category"),
                             isFree = o.getBoolean("isFree"),
-                            remoteUrl = o.getString("remoteUrl")
+                            remoteUrl = o.getString("remoteUrl"),
+                            isNew = o.optBoolean("isNew", false)
                         )
                     )
                 }
@@ -93,10 +95,26 @@ object WallpaperRepository {
         }.getOrDefault(emptyList())
     }
 
+    /** In-memory LRU cache so lazily loaded gallery thumbnails are decoded only once. */
+    private val thumbCache = object : android.util.LruCache<String, Bitmap>(6 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    fun cachedThumbnail(id: String): Bitmap? = thumbCache.get(id)
+
     fun loadThumbnailBitmap(context: Context, id: String): Bitmap? {
-        return runCatching {
+        thumbCache.get(id)?.let { return it }
+        val bmp = runCatching {
             context.assets.open("wallpapers_thumbs/$id.webp").use { BitmapFactory.decodeStream(it) }
         }.getOrNull()
+        if (bmp != null) thumbCache.put(id, bmp)
+        return bmp
+    }
+
+    /** Decodes a thumbnail off the main thread (used by the lazy gallery grid). */
+    suspend fun loadThumbnailAsync(context: Context, id: String): Bitmap? {
+        thumbCache.get(id)?.let { return it }
+        return withContext(Dispatchers.IO) { loadThumbnailBitmap(context.applicationContext, id) }
     }
 
     suspend fun getFullBitmap(context: Context, item: WallpaperItem): Bitmap? = withContext(Dispatchers.IO) {

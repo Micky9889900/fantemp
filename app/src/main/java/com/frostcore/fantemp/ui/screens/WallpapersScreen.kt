@@ -54,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -69,7 +70,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.frostcore.fantemp.R
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.frostcore.fantemp.ads.AdManager
@@ -97,17 +100,18 @@ fun WallpapersScreen(
     val scope = rememberCoroutineScope()
 
     val catalog = remember { WallpaperRepository.loadCatalog(ctx) }
+    // Category keys stay stable ("all", "4d", "live3d" or a catalog category key); labels are localized.
     val categories = remember(catalog) {
-        listOf("All", "4D Parallax", "Live 3D") + catalog.map { it.category }.distinct()
+        listOf(CAT_ALL, CAT_4D, CAT_LIVE) + catalog.map { it.category }.distinct()
     }
-    var selectedCategory by remember { mutableStateOf("All") }
+    var selectedCategory by remember { mutableStateOf(CAT_ALL) }
     var previewItem by remember { mutableStateOf<WallpaperItem?>(null) }
     var preview4D by remember { mutableStateOf<Parallax4DItem?>(null) }
 
     val filtered = remember(catalog, selectedCategory) {
         when (selectedCategory) {
-            "All" -> catalog
-            "Live 3D", "4D Parallax" -> emptyList()
+            CAT_ALL -> catalog
+            CAT_LIVE, CAT_4D -> emptyList()
             else -> catalog.filter { it.category == selectedCategory }
         }
     }
@@ -136,8 +140,28 @@ fun WallpapersScreen(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(18.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("3D & AI Wallpapers", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${catalog.size} wallpapers + 6 4D Parallax + 5 Live 3D", color = Color(0xFF9AB0DF), fontSize = 11.sp)
+                Text(stringResource(R.string.wallpapers_title), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFFF2EA6), Color(0xFF7B3BFF))))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    ) {
+                        Text("500+", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text(
+                        stringResource(
+                            R.string.wp_gallery_subtitle,
+                            catalog.size,
+                            catalog.map { it.category }.distinct().size
+                        ),
+                        color = Color(0xFF9AB0DF),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFF00E5FF), modifier = Modifier.size(22.dp))
         }
@@ -169,7 +193,7 @@ fun WallpapersScreen(
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = cat,
+                        text = categoryLabel(cat),
                         color = if (active) Color.White else Color(0xFFAEC5F2),
                         fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
@@ -188,7 +212,7 @@ fun WallpapersScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // 4D Layered Parallax Wallpapers section
-            if (selectedCategory == "4D Parallax") {
+            if (selectedCategory == CAT_4D) {
                 items(Parallax4DCatalog.all, key = { it.id }) { p4 ->
                     val unlocked = p4.isFree || p4.id in settings.unlocked4DWallpapers
                     val thumb = remember(p4.id) { Parallax4DCatalog.loadThumb(ctx, p4.id) }
@@ -239,7 +263,7 @@ fun WallpapersScreen(
             }
 
             // Live 3D Wallpapers section (shown on All & Live 3D tabs)
-            if (selectedCategory == "Live 3D") {
+            if (selectedCategory == CAT_LIVE) {
                 item(span = { GridItemSpan(3) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -271,7 +295,7 @@ fun WallpapersScreen(
                                 }
                             )
                         }
-                        if (selectedCategory == "All") {
+                        if (selectedCategory == CAT_ALL) {
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "Static 1080×1920 3D & AI Wallpapers",
@@ -286,7 +310,10 @@ fun WallpapersScreen(
 
             items(filtered, key = { it.id }) { item ->
                 val unlocked = item.isFree || item.id in settings.unlockedWallpapers
-                val thumb = remember(item.id) { WallpaperRepository.loadThumbnailBitmap(ctx, item.id) }
+                // Lazy thumbnail: decoded off the main thread only when the cell enters composition, then cached.
+                val thumb by produceState<Bitmap?>(initialValue = WallpaperRepository.cachedThumbnail(item.id), item.id) {
+                    if (value == null) value = WallpaperRepository.loadThumbnailAsync(ctx, item.id)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -300,9 +327,10 @@ fun WallpapersScreen(
                         )
                         .clickable { previewItem = item }
                 ) {
-                    if (thumb != null) {
+                    val thumbBmp = thumb
+                    if (thumbBmp != null) {
                         Image(
-                            bitmap = thumb.asImageBitmap(),
+                            bitmap = thumbBmp.asImageBitmap(),
                             contentDescription = item.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -328,6 +356,18 @@ fun WallpapersScreen(
                                 fontSize = 7.5.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
+                        }
+                    }
+                    if (item.isNew) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFF8A00), Color(0xFFFF2EA6))))
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Text(stringResource(R.string.wp_badge_new), color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     // Bottom title gradient
@@ -696,4 +736,40 @@ private fun launchLiveWallpaperChooser(context: Context, serviceClassName: Strin
     }.onFailure {
         Toast.makeText(context, "Open system Wallpaper picker to apply Live Wallpaper", Toast.LENGTH_SHORT).show()
     }
+}
+
+private const val CAT_ALL = "all"
+private const val CAT_4D = "4d"
+private const val CAT_LIVE = "live3d"
+
+/** Localized display name for a gallery category key (falls back to the key). */
+@Composable
+private fun categoryLabel(key: String): String {
+    val res = when (key) {
+        CAT_ALL -> R.string.wp_chip_all
+        CAT_4D -> R.string.wp_chip_4d
+        CAT_LIVE -> R.string.wp_chip_live3d
+        "cyber" -> R.string.wp_cat_cyber
+        "gaming" -> R.string.wp_cat_gaming
+        "fan" -> R.string.wp_cat_fan
+        "circuit" -> R.string.wp_cat_circuit
+        "fireice" -> R.string.wp_cat_fireice
+        "galaxy" -> R.string.wp_cat_galaxy
+        "mecha" -> R.string.wp_cat_mecha
+        "abstract" -> R.string.wp_cat_abstract
+        "anime_warrior" -> R.string.wp_cat_anime_warrior
+        "sportscar" -> R.string.wp_cat_sportscar
+        "skull" -> R.string.wp_cat_skull
+        "dragon" -> R.string.wp_cat_dragon
+        "wolf" -> R.string.wp_cat_wolf
+        "samurai" -> R.string.wp_cat_samurai
+        "hacker" -> R.string.wp_cat_hacker
+        "synthwave" -> R.string.wp_cat_synthwave
+        "lava" -> R.string.wp_cat_lava
+        "ice" -> R.string.wp_cat_ice
+        "amoled" -> R.string.wp_cat_amoled
+        "gamer_girl" -> R.string.wp_cat_gamer_girl
+        else -> 0
+    }
+    return if (res != 0) stringResource(res) else key
 }

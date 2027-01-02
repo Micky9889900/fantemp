@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -115,8 +117,11 @@ fun ChargingAnimationCanvas(
 
             when (animId) {
                 "reactor_core" -> {
+                    // Rings start outside the center text block (battery % + temperature line) so no arc crosses it.
+                    val ringBase = if (compact) 1.16f else 1.02f
+                    val ringStep = if (compact) 0.08f else 0.09f
                     for (k in 0..3) {
-                        val rr = r * (0.55f + k * 0.17f)
+                        val rr = r * (ringBase + k * ringStep)
                         val start = (phase * 360f * (if (k % 2 == 0) 1f else -1.3f)) + k * 45f
                         drawArc(
                             color = if (k % 2 == 0) primary else secondary,
@@ -129,13 +134,14 @@ fun ChargingAnimationCanvas(
                         )
                     }
                     // Outer charge progress ring
+                    val progR = r * (ringBase + 3 * ringStep + 0.09f)
                     drawArc(
                         brush = Brush.sweepGradient(listOf(primary, secondary, primary)),
                         startAngle = -90f,
                         sweepAngle = 360f * pctFrac,
                         useCenter = false,
-                        topLeft = Offset(cx - r * 1.15f, cy - r * 1.15f),
-                        size = Size(r * 2.3f, r * 2.3f),
+                        topLeft = Offset(cx - progR, cy - progR),
+                        size = Size(progR * 2, progR * 2),
                         style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }

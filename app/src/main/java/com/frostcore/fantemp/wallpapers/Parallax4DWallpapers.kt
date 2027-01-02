@@ -41,7 +41,21 @@ object Parallax4DCatalog {
         Parallax4DItem("p4d_nebula", "Cosmic Nebula 4D", "Deep space plasma & drifting bokeh", false),
         Parallax4DItem("p4d_cyber_mech", "Cyber Mech 4D", "Original armored mech & HUD depth", false),
         Parallax4DItem("p4d_crystal_cave", "Crystal Cave 4D", "Translucent frost shards in 4D depth", false),
-        Parallax4DItem("p4d_synthwave", "Synthwave 4D", "Retro neon sunset & horizon layers", false)
+        Parallax4DItem("p4d_synthwave", "Synthwave 4D", "Retro neon sunset & horizon layers", false),
+        Parallax4DItem("p4d_neon_dragon", "Neon Dragon 4D", "Coiling neon dragon over a glowing haze", false),
+        Parallax4DItem("p4d_azure_dragon", "Azure Dragon 4D", "Blue dragon rising through mist", false),
+        Parallax4DItem("p4d_gold_skull", "Golden Skull 4D", "Cracked gold skull with ember glow", false),
+        Parallax4DItem("p4d_chrome_skull", "Chrome Skull 4D", "Chrome skull with cyan neon cracks", false),
+        Parallax4DItem("p4d_neon_lion", "Neon Lion 4D", "Golden neon lion mane", false),
+        Parallax4DItem("p4d_frost_wolf", "Frost Wolf 4D", "Icy blue wolf head", false),
+        Parallax4DItem("p4d_samurai_moon", "Samurai Moon 4D", "Cyber samurai before a red moon", false),
+        Parallax4DItem("p4d_ronin_rain", "Ronin Rain 4D", "Armored ronin under a pink moon", false),
+        Parallax4DItem("p4d_anime_warrior", "Anime Warrior 4D", "Original warrior silhouette and moon", false),
+        Parallax4DItem("p4d_mecha_helmet", "Mecha Helmet 4D", "Neon mecha helmet close-up", false),
+        Parallax4DItem("p4d_visor_hero", "Visor Hero 4D", "Glowing cyan visor helmet", false),
+        Parallax4DItem("p4d_ice_fan", "Ice Fan 4D", "Frosted fan with blue light", false),
+        Parallax4DItem("p4d_gamer_girl", "Gamer Girl 4D", "Original gamer character in neon room", false),
+        Parallax4DItem("p4d_neon_supercar", "Neon Supercar 4D", "Neon concept car on wet street", false)
     )
 
     fun loadThumb(context: Context, id: String): Bitmap? = runCatching {

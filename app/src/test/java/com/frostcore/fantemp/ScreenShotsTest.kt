@@ -256,7 +256,7 @@ class ScreenShotsTest {
         rule.onNodeWithText("Explore", useUnmergedTree = true).performTouchInput { click() }
         val thumb = rule.onNodeWithContentDescription("RGB Battlestation", useUnmergedTree = true)
         thumb.performTouchInput { click() }
-        rule.onNodeWithText("81 wallpapers · 5 Live 3D", useUnmergedTree = true).performTouchInput { click() }
+        rule.onNodeWithText("524 wallpapers · 5 Live 3D", useUnmergedTree = true).performTouchInput { click() }
 
         val before = thumb.fetchSemanticsNode().positionInRoot.x
         rule.mainClock.advanceTimeBy(3000L)
